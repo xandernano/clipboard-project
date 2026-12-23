@@ -1,8 +1,9 @@
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { useRead } from '../data/hooks';
+import { useState } from 'react';
+import { useClient, useRead } from '../data/hooks';
 import { band, CLASS, CLASS_ORDER, day, EXECUTION, isMoving, needsAttention } from '../domain/labels';
 import type { ExecutionState, Proposal } from '../domain/types';
-import { BeforeAfter, Blank, ClassTag, DecisionMark, ExecutionTrack, Icon3D, PageHead, Score, SearchField, Seg, Select } from '../ui/kit';
+import { BeforeAfter, Blank, ClassTag, DecisionMark, ExecutionTrack, Icon3D, PageHead, Score, SearchField, Seg, Select, Sheet } from '../ui/kit';
 import { ReadView } from '../ui/ReadView';
 
 const SEV = { high: 0, medium: 1, low: 2 }, SORTS = [['severity', 'Severity'], ['score', 'Signal score'], ['age', 'Oldest first'], ['new', 'Newest first']] as const;
@@ -20,6 +21,7 @@ export function filterProposals(all: Proposal[], q: URLSearchParams): Proposal[]
 
 export function Queue() { return <ReadView read={useRead('proposals', (c) => c.proposals())}>{(d) => <Ready all={d} />}</ReadView>; }
 function Ready({ all }: { all: Proposal[] }) {
+  const client=useClient(),[selected,setSelected]=useState<string[]>([]),[confirm,setConfirm]=useState(false),[result,setResult]=useState(''),[busy,setBusy]=useState(false);
   const [q, setQ] = useSearchParams(), loc = useLocation(), rows = filterProposals(all, q), pending = all.filter((p) => p.decision.state === 'pending').length;
   const set = (k: string, v: string) => setQ((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const dec = (q.get('decision') || 'pending') as Dec, type = q.get('type') ?? '', touched = [...q.keys()].some((k) => k !== 'sort');
@@ -35,11 +37,13 @@ function Ready({ all }: { all: Proposal[] }) {
         <div className="selects"><Select label="Execution" value={q.get('exec') ?? ''} onChange={(v) => set('exec', v)} options={EXEC} />
           <Select label="Signals" value={q.get('score') ?? ''} onChange={(v) => set('score', v)} options={[['', 'Any'], ['Strong', 'Strong'], ['Moderate', 'Moderate'], ['Weak', 'Weak']]} />
           <Select label="Run" value={q.get('run') ?? ''} onChange={(v) => set('run', v)} options={[['', 'Any'], ...[...new Set(all.map((p) => p.runId))].sort().reverse().map((r): [string, string] => [r, r])]} />
-          <Select label="Operator" value={q.get('operator') ?? ''} onChange={(v) => set('operator', v)} options={[['', 'All (1)'], ['op_fernmoor', 'Fernmoor Senior Living']]} />
+          <Select label="Operator" value={q.get('operator') ?? ''} onChange={(v) => set('operator', v)} options={[['', 'All'], ...[...new Set(all.map(p=>p.operatorId))].map((id):[string,string]=>[id,id])]} />
           <Select label="Sort" value={(q.get('sort') || 'severity') as Sort} onChange={(v) => set('sort', v === 'severity' ? '' : v)} options={SORTS} /></div>
       </section>
       <div className="row"><p role="status"><b>{rows.length}</b> <span className="dim">of {all.length} shown</span></p>{touched && <button className="link push" onClick={() => setQ({}, { replace: true })}>Clear filters</button>}</div>
-      {rows.length ? <ul className="queue">{rows.map((p) => <li key={p.id}><Link to={`/proposals/${p.id}`} state={{ from: `/queue${loc.search}` }} className="glass qrow h3d">
+      {client.bulkApprove&&<section className="glass card"><h2>Selected approvals ({selected.length})</h2><p className="small dim">Select specific eligible revisions, then confirm the exact set.</p><button className="btn ring" disabled={!selected.length||busy} onClick={()=>setConfirm(true)}>Review selected approvals</button>{result&&<p role="status" style={{whiteSpace:'pre-wrap'}}>{result}</p>}</section>}
+      <Sheet title="Confirm selected approvals" open={confirm} onClose={()=>{if(!busy)setConfirm(false)}}><h2>Approve {selected.length} selected revisions?</h2><ul>{all.filter(p=>selected.includes(p.revisionId??'')).map(p=><li key={p.revisionId}>{p.facilityName} · revision {p.revision} · {p.reason}</li>)}</ul><button className="btn ring" disabled={busy||!selected.length} onClick={async()=>{setBusy(true);try{setResult(await client.bulkApprove!(selected));setSelected([]);setConfirm(false)}catch(e){setResult(String(e))}finally{setBusy(false)}}}>Confirm selected approvals</button></Sheet>
+      {rows.length ? <ul className="queue">{rows.map((p) => <li key={p.revisionId??p.id}>{client.bulkApprove&&p.revisionId&&p.decision.state==='pending'&&p.policy.outcome!=='blocked'&&<label className="small"><input type="checkbox" checked={selected.includes(p.revisionId)} onChange={e=>setSelected(x=>e.target.checked?[...x,p.revisionId!]:x.filter(id=>id!==p.revisionId))}/> Select {p.facilityName}</label>}<Link to={`/proposals/${p.id}`} state={{ from: `/queue${loc.search}` }} className="glass qrow h3d">
         <Icon3D name={CLASS[p.classification].icon} size={62} />
         <div className="q-main"><div className="row wrap"><b className="q-name">{p.facilityName}</b><ClassTag cls={p.classification} />{p.severity === 'high' && <span className="sev">High severity</span>}</div><p className="dim">{p.reason}</p>{p.headlineChange ? <BeforeAfter {...p.headlineChange} /> : <span className="small faint">No change is proposed until the match is settled</span>}</div>
         <div className="q-side"><Score value={p.score} /><DecisionMark state={p.decision.state} /><ExecutionTrack execution={p.execution} /></div>

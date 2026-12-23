@@ -7,7 +7,7 @@ def page(items,p=1,size=100):
     return {'data':items[(p-1)*size:p*size],'pagination':{'page':p,'page_size':size,'total':len(items)}}
 def run_view(r):
     d=dict(r);d['metrics']=loads(d.pop('metrics_json'));d['errors']=[error(x['code'],x['message']) for x in loads(d.pop('errors_json'))];return d
-def operator_view(r): return {k:(bool(r[k]) if k=='enabled' else r[k]) for k in ('id','name','adapter_key','config_version','enabled','updated_at')}
+def operator_view(r): return {**{k:(bool(r[k]) if k=='enabled' else r[k]) for k in ('id','name','adapter_key','config_version','enabled','updated_at','created_at')},'source_url':loads(r['config_json']).get('source_url',''),'crm_state':'unknown'}
 def facility_view(r): return {'id':r['id'],'operator_id':r['operator_id'],'fields':loads(r['canonical_json']),'updated_at':r['updated_at']}
 def account_view(a,ts,relation='candidate'):
     return {'id':a['id'],'parent_id':a.get('parent_id'),'parent_name':a.get('parent_name'),
@@ -43,7 +43,7 @@ def proposal_view(conn,row,detail=False):
         operations.append({'ordinal':i,'kind':op['kind'],'account_id':op.get('account_id'),'depends_on_ordinal':1 if '$created_account_id' in op['fields'].values() else None,
           'changes':[{'field':k,'before':before.get(k),'after':v,'source':'policy' if k in ('status','parent_id','successor_id','duplicate_id','note') else 'source','evidence_ids':['policy']} for k,v in op['fields'].items()]})
     analysis=conn.execute('SELECT id FROM ai_analyses WHERE revision_id=? ORDER BY created_at DESC LIMIT 1',(row['id'],)).fetchone()
-    result.update(source_record=ev['source_record'],account_records=[account_view(a,row['created_at'],'current' if a['id'] in expected else 'candidate') for a in ev['accounts']],
+    result.update(decision_id=dec['id'] if dec else None,source_record=ev['source_record'],account_records=[account_view(a,row['created_at'],'current' if a['id'] in expected else 'candidate') for a in ev['accounts']],
                   candidates=ev['candidates'],evidence=ev['evidence'],operations=operations,
                   editable_fields=['name','address','city','state','postal_code','care_offerings'] if row['classification'] in ('correction','reparent','create','protected_transition','ambiguous') else [],
                   blocked_reasons=[row['rationale']] if row['eligibility']!='eligible' else [],ai_analysis_id=analysis[0] if analysis else None)

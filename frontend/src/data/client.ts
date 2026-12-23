@@ -19,13 +19,21 @@ export interface ReconciliationClient {
   /** Makes the refreshed revision of a stale proposal the one under review. The previous decision does not carry over. */
   openRefreshedRevision(proposalId: string): Promise<Proposal>;
   /** Proposed affordance, unconfirmed. Starts a read-only run. */
-  startRun(): Promise<Run>;
+  startRun(facilityId?:string): Promise<Run>;
+  registerOperator?(name:string,url:string):Promise<void>;
+  updateOperator?(id:string,version:number,url:string):Promise<void>;
 
   /** Called after any change so open views can read again. Returns an unsubscribe function. */
+  revise?(proposal: Proposal, alternative: string | null, edits: {field:string;value:unknown}[], rationale:string): Promise<void>;
+  bulkApprove?(revisionIds:string[]): Promise<string>;
+  requestAdvice?(proposal:Proposal):Promise<void>;
+  draftRule?(base:string,config:Record<string,unknown>,rationale:string):Promise<void>;
+  evaluateRule?(id:string):Promise<void>;
+  promoteRule?(id:string,active:string,evaluation:string,rationale:string):Promise<void>;
   subscribe(listener: () => void): () => void;
 }
 
-export interface DecisionInput { proposalId: string; revision: number; decision: 'approved' | 'rejected'; rationale?: string }
+export interface DecisionInput { proposalId: string; revision: number; revisionId?: string; decision: 'approved' | 'rejected'; rationale?: string }
 
 export class RevisionConflict extends Error {
   constructor(readonly expected: number, readonly current: number) {

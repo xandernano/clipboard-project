@@ -1,6 +1,7 @@
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useRead } from '../data/hooks';
+import { useState } from 'react';
+import { useClient, useRead } from '../data/hooks';
 import { CLASS, CLASS_ORDER, day, plural, stamp } from '../domain/labels';
 import type { Classification, Facility } from '../domain/types';
 import { Back, Blank, ClassTag, Icon3D, IconWell, Missing, PageHead, SearchField, Select } from '../ui/kit';
@@ -27,7 +28,7 @@ function List({ all }: { all: Facility[] }) {
 }
 
 const ROLE = { current: 'Current account', historical: 'Historical account', duplicate: 'Possible duplicate', candidate: 'Candidate, not confirmed' } as const;
-export function FacilityDetail() { const { id = '' } = useParams(); const back = <Back to="/facilities">All facilities</Back>; return <ReadView back={back} read={useRead(`facility:${id}`, (c) => c.facility(id))}>{(f) => <>{back}<Detail f={f} /></>}</ReadView>; }
+export function FacilityDetail() { const { id = '' } = useParams(); const back = <Back to="/facilities">All facilities</Back>; return <ReadView back={back} read={useRead(`facility:${id}`, (c) => c.facility(id))}>{(f) => <>{back}<Detail f={f} /><TargetRun id={f.id} /></>}</ReadView>; }
 function Detail({ f }: { f: Facility }) {
   return <>
     <header className="phead"><IconWell name={CLASS[f.classification].icon} size={108} /><div><h1>{f.name}</h1><p className="dim">{f.address}, {f.city}, {f.state}</p><div className="row wrap states"><ClassTag cls={f.classification} /><span className="dim small">{CLASS[f.classification].meaning}</span></div></div>{f.proposalIds[0] && <div className="acts"><Link className="btn ring primary" to={`/proposals/${f.proposalIds[0]}`}>Open the proposal</Link></div>}</header>
@@ -37,3 +38,5 @@ function Detail({ f }: { f: Facility }) {
     </div>
     <section className="glass card"><div className="row"><h2>Ownership history</h2><Link className="link small push" to={`/audit?q=${encodeURIComponent(f.name)}`}>Audit events</Link></div><Timeline events={f.history} /></section></>;
 }
+
+function TargetRun({id}:{id:string}){const client=useClient(),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');if(!client.revise)return null;return <section className="glass card"><h2>Refresh this facility</h2><p className="dim">Read the source and CRM, and limit proposals to this facility.</p><button className="btn ring" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await client.startRun(id);setMsg('Run completed: '+r.id)}catch(e){setMsg(String(e))}finally{setBusy(false)}}}>Start targeted run</button>{msg&&<p role="status">{msg}</p>}</section>}

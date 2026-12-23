@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unset CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL
+          unset CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL CRM_WRITES_ENABLED
           export RECONCILE_DB_PATH="$RUNNER_TEMP/reconciliation.sqlite3"
           python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765 &
           pid=$!
@@ -69,9 +69,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unset VITE_LOCAL_API_BASE_URL CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL
+          unset VITE_LOCAL_API_BASE_URL CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL CRM_WRITES_ENABLED
           sed 's@/src/main.tsx@/src/test/browserEntry.tsx@' index.html > test-browser.html
-          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort &
+          npx vite build --mode qa
+          npx vite preview --outDir dist-qa --host 127.0.0.1 --port 4173 --strictPort &
           pid=$!
           trap 'kill "$pid" || true; rm -f test-browser.html' EXIT
           for i in {1..30}; do
@@ -79,3 +80,23 @@ jobs:
             sleep 1
           done
           python tools/qa/audit.py
+
+      - name: Verify actual frontend transport against isolated local API
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL CRM_WRITES_ENABLED
+          export RECONCILE_DB_PATH="$RUNNER_TEMP/browser-api.sqlite3"
+          export VITE_LOCAL_API_BASE_URL=http://127.0.0.1:8765/api/v1
+          (cd .. && python -m pip install -r requirements.txt && PYTHONPATH=. python tests/seed_browser_qa.py)
+          (cd .. && python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765) &
+          api=$!
+          npm run build
+          npx vite preview --host 127.0.0.1 --port 5173 --strictPort &
+          web=$!
+          trap 'kill "$api" "$web" || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/api/v1/health && curl -fsS http://127.0.0.1:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+          python tools/qa/live_bridge.py

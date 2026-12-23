@@ -2300,6 +2300,21 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "crm_state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unreachable",
+              "unknown"
+            ]
           }
         },
         "required": [
@@ -3195,6 +3210,16 @@
               {
                 "type": "string",
                 "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"

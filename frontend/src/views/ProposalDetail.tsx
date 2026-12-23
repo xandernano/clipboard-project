@@ -23,7 +23,7 @@ function Ready({ p }: { p: Proposal }) {
       {started && <ExecutionPanel p={p} />}
       <div className="split">
         <div className="col"><Seam p={p} /><Writes p={p} /><Evidence p={p} /><Technical p={p} /></div>
-        <aside className="col side"><DecisionCard key={p.revision} p={p} /><Advisory p={p} /></aside>
+        <aside className="col side"><DecisionCard key={p.revision} p={p} /><RevisionEditor key={p.revisionId} p={p} /><Advisory p={p} /></aside>
       </div>
     </>
   );
@@ -57,8 +57,8 @@ function Writes({ p }: { p: Proposal }) {
 }
 
 function Evidence({ p }: { p: Proposal }) {
-  const top = Math.max(...p.signals.map((s) => s.contribution));
-  return <section className="glass card"><div className="row wrap"><h2>Evidence</h2><span className="push"><Score value={p.score} long /></span></div><p className="small dim">Points add up to the signal score. It ranks evidence. It is not a probability.</p>
+  const top = Math.max(1,...p.signals.map((s) => s.contribution));
+  return <section className="glass card"><div className="row wrap"><h2>Evidence</h2><span className="push"><Score value={p.score} long /></span></div><p className="small dim">Signals support the ranking; the score is not a probability.</p>
     <ul className="sigs">{p.signals.map((s) => <li key={s.id}><div><b>{s.label}</b><span className="small dim">{s.detail}</span></div><span className="tr" aria-hidden><i style={{ width: `${(s.contribution / top) * 100}%` }} /></span><b className="pt">+{s.contribution}</b></li>)}</ul>
     {p.conflicts.length > 0 && <Notice tone="warn" title={p.conflicts.length > 1 ? 'Evidence that points the other way' : 'One thing does not fit'}><ul>{p.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></Notice>}
     {p.candidates.length > 0 && <><h3 className="mt">Other accounts considered</h3><ul className="cands">{p.candidates.map((c) => <li key={c.accountId}><div><b>{c.name}</b><span className="small dim">{c.address}</span><span className="small">{c.why}</span></div><Score value={c.score} /></li>)}</ul></>}</section>;
@@ -75,7 +75,7 @@ function Technical({ p }: { p: Proposal }) {
 function DecisionCard({ p }: { p: Proposal }) {
   const client = useClient(), [ask, setAsk] = useState<'approved' | 'rejected' | null>(null), [busy, setBusy] = useState(false), [why, setWhy] = useState(''), [err, setErr] = useState<Error | null>(null);
   const open = p.decision.state === 'pending', blocked = p.policy.outcome === 'blocked';
-  const send = async () => { if (!ask || busy) return; setBusy(true); setErr(null); try { await client.decide({ proposalId: p.id, revision: p.revision, decision: ask, rationale: why.trim() || undefined }); setAsk(null); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { setErr(e as Error); } finally { setBusy(false); } };
+  const send = async () => { if (!ask || busy) return; setBusy(true); setErr(null); try { await client.decide({ proposalId: p.id, revision: p.revision, revisionId: p.revisionId, decision: ask, rationale: why.trim() || undefined }); setAsk(null); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { setErr(e as Error); } finally { setBusy(false); } };
   return (
     <section className="glass card decide"><h2>{open ? 'Your decision' : p.decision.state === 'approved' ? 'Approved' : 'Rejected'}</h2>
       {p.headlineChange && <BeforeAfter {...p.headlineChange} />}
@@ -100,9 +100,10 @@ function DecisionCard({ p }: { p: Proposal }) {
 }
 
 function Advisory({ p }: { p: Proposal }) {
-  const a = p.advisory;
+  const a = p.advisory, client=useClient(), [busy,setBusy]=useState(false),[err,setErr]=useState('');
+
   return <section className="glass card adv"><div className="row"><Icon3D name="spark" size={52} /><div><h2>Evidence summary</h2><p className="small dim">Review the evidence before making a decision.</p></div></div>
-    {a.state === 'ready' ? <><p>{a.summary}</p>{a.suggestion && <p><b>{a.suggestion}.</b></p>}<ul className="refs">{a.evidence?.map((e) => <li key={e.reference}><span>{e.label}</span><span className="id faint">{e.reference}</span></li>)}</ul></> : <><Missing>Summary unavailable</Missing><p className="small dim">The evidence and policy on this page do not depend on it. Review can continue.</p></>}</section>;
+    {a.state === 'ready' ? <><p>{a.summary}</p>{a.suggestion && <p><b>{a.suggestion}.</b></p>}<ul className="refs">{a.evidence?.map((e) => <li key={e.reference}><span>{e.label}</span><span className="id faint">{e.reference}</span></li>)}</ul></> : <><Missing>Summary unavailable</Missing>{client.requestAdvice&&<button className="btn plain" disabled={busy} onClick={async()=>{setBusy(true);setErr("");try{await client.requestAdvice!(p)}catch(e){setErr(String(e))}finally{setBusy(false)}}}>Request evidence summary</button>}{err&&<p role="alert">{err}</p>}<p className="small dim">The evidence and policy on this page do not depend on it. Review can continue.</p></>}</section>;
 }
 
 /* ---- execution feedback ---- */
@@ -126,4 +127,10 @@ function ExecutionPanel({ p }: { p: Proposal }) {
       {isMoving(e.state) && <p className="small faint row"><WarningDiamond size={16} aria-hidden />Approved is not the same as applied. This panel turns to “Verified” only after the record is read back.</p>}
     </section>
   );
+}
+
+function RevisionEditor({p}:{p:Proposal}){
+ const client=useClient(),[alternative,setAlternative]=useState(''),[edits,setEdits]=useState<Record<string,string>>({}),[rationale,setRationale]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ if(!client.revise||!p.editableFields?.length||p.decision.state!=='pending')return null;
+ return <section className="glass card"><h2>Correct the proposal</h2><p className="small dim">Create a new revision for review. This does not write to the CRM.</p><label>Alternative account<select value={alternative} onChange={e=>setAlternative(e.target.value)}><option value="">Keep the proposed account</option>{p.candidates.map(c=><option key={c.accountId} value={c.accountId}>{c.name} · {c.address}</option>)}</select></label>{p.editableFields.map(f=><label key={f}>{f.replaceAll('_',' ')}<input value={edits[f]??''} placeholder="Leave blank to keep value" onChange={e=>setEdits({...edits,[f]:e.target.value})}/></label>)}<label>Reason<textarea value={rationale} onChange={e=>setRationale(e.target.value)}/></label><button className="btn ring" disabled={busy||!rationale.trim()||(!alternative&&!Object.values(edits).some(x=>x.trim()))} onClick={async()=>{setBusy(true);setErr('');try{await client.revise!(p,alternative||null,Object.entries(edits).filter(([,v])=>v.trim()).map(([field,value])=>({field,value:field==='care_offerings'?value.split(',').map(x=>x.trim()):value})),rationale)}catch(e){setErr(String(e))}finally{setBusy(false)}}}>Save new revision</button>{err&&<p role="alert">{err}</p>}</section>
 }

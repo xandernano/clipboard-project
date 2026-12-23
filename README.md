@@ -1,50 +1,42 @@
 # Clipboard Project — Ownership Reconciliation
 
-An independent portfolio project for continuous facility identity and corporate ownership reconciliation. Designed to reconcile external operator listings against CRM records while preserving account history and requiring explicit human authorization for all mutations.
+A reusable ownership reconciliation workspace: website census, read-only CRM snapshot, deterministic matching, proposal review, protected execution, observed history, operational analytics, and optional Gemini advisory analysis.
 
-**Status:** Frontend imported; read-only CRM adapter and local health endpoint implemented. Reconciliation, decision execution and live record views remain under development. The normal frontend never falls back to example data.
+## Run locally (Windows PowerShell)
 
-## Goals
-- Reusable operator-adapter architecture, with one initial operator integration.
-- Python backend, SQL persistence, and explicit REST contracts.
-- TypeScript frontend implemented independently against the published contracts.
-- Deterministic matching and business rules; optional AI evidence assistance and controlled learning.
-- Traceable human decisions, guarded writes, safe reruns, and operational visibility.
+From the repository root, install Python 3.12+ and Node, then:
 
-## Local foundation quickstart
-From repository root with Python 3.12:
-```sh
-python -m backend.clipboard_reconcile config-status
-python -m backend.clipboard_reconcile init-db
-python -m unittest discover -s tests -v
+```powershell
+python -m pip install -r requirements.txt
+$env:CRM_API_BASE_URL = "YOUR_PRIVATE_CRM_API_BASE"
+$env:CRM_API_TOKEN = "YOUR_PRIVATE_TOKEN"
+$env:OPERATOR_NAME = "YOUR_OPERATOR_NAME"
+$env:OPERATOR_SOURCE_URL = "YOUR_OPERATOR_WEBSITE"
+$env:CRM_WRITES_ENABLED = "false"
+python -m backend.clipboard_reconcile crm-ping
+python -m backend.clipboard_reconcile crm-census
+python -m backend.clipboard_reconcile run
+python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765
 ```
-The .env.example lists environment variables but is not automatically read. Keep real credentials in a private shell/environment manager. The commands perform no network requests. Initialization is versioned and non-destructive for the supported current schema. See [foundation SOP](docs/learning/P01_FOUNDATION_SOP.md).
 
-## Engineering record
+In a second terminal:
 
-| Track | Directory | Purpose |
-|---|---|---|
-| A | [docs/product](docs/product/) | Intent, requirements, architecture, rules, flow registry |
-| B | [docs/frontend](docs/frontend/) | Functional specification and frontend handoff |
-| C | [docs/engineering](docs/engineering/) | Module boundaries, execution waves, agent prompts, verification |
-| D | [docs/learning](docs/learning/) | Code education, operational ownership, walkthrough prep |
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
 
-The documentation is version-controlled alongside implementation. Decisions are distinguished from proposals, and implementation claims must link to actual verification.
+Open http://localhost:5173. The normal application reads the local API, not sample data. Do not commit environment variables, tokens, database files, or snapshots. The backend is intended for single-user loopback operation only.
 
-## Working method
+## Safety
+The run command reads the website and CRM and writes only local SQLite state. CRM mutations are blocked by default. Do not enable CRM writes until independently validating mutation response formats and reviewing the assessment authorization. All decisions are revision-specific; protected account transitions preserve billing identity. Rejection is remembered. Incomplete website coverage blocks approvals. Uncertain remote writes require manual reconciliation and cannot be automatically retried.
 
-Understand intent → specify contracts → segment work → implement → verify → teach → commit. Changes to scope or behavior update the relevant intent, requirement, and test records.
+## Scheduling and checks
+`ops/daily.cron.example` is a non-installed daily read-only schedule. Set private environment variables in the scheduler's runtime environment. Run `python -m unittest discover -s tests -v`, then `npm test` and `npm run build` from frontend. GitHub Actions tests against isolated fixtures and the local service; no CRM or Gemini credentials are needed.
 
-## Public data boundary
+## Evidence and learning
+See docs/learning and docs/engineering for design decisions, SOPs, code walkthroughs, acceptance checks and the QA checkpoint. The Gemini integration is optional; only configure a free-tier key/model privately. It provides evidence findings and recommendations, not decisions. Rule changes require a benchmark and explicit promotion.
 
-This repository is independent and is not affiliated with or endorsed by Clipboard. It contains generalized project design and synthetic examples only. Never commit assessment materials, private service URLs, credentials, account snapshots, personal information, or real financial data. Live integrations use local environment configuration; access secrets never belong in frontend code or Git history.
-
-No private assessment dataset has been included. No live CRM modification is authorized by this repository.
-
-
-## Web application
-Install backend dependencies: `python -m pip install -r requirements.txt`. Start the local service: `python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765`. In another terminal, enter `frontend`, copy `.env.example` to `.env.local`, run `npm ci`, then `npm run dev`.
-
-The health indicator checks the local application database, not CRM reachability. For read-only upstream checks with locally configured credentials, use `python -m backend.clipboard_reconcile crm-ping` or `python -m backend.clipboard_reconcile crm-census`. They print only connection status or count; they do not write records. The CRM field mapping must be validated in the next integration stage before matching or decision execution.
-
-The production entry does not use fixtures. Tests inject an isolated client; this does not contact the CRM. Unimplemented operations explicitly fail rather than display invented records or report successful writes.
+## Scope and status
+The source census, CRM reader, local pipeline and read-only frontend were validated using actual observations in private local state. The CRM mutation implementation is tested using an isolated adapter only; no live approval or write occurred. Provider and complete browser integration checks remain subject to verification. The assessment requires a separate authorized review session and CRM correction after validation.

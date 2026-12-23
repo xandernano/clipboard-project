@@ -13,4 +13,4 @@ class HealthTests(unittest.TestCase):
                 r = client.get("/api/v1/health")
                 self.assertEqual(r.status_code, 200)
                 self.assertEqual(r.json(), {"status": "ok", "database": "ready", "gemini_configured": False})
-                self.assertEqual(client.post("/api/v1/decisions", json={}).status_code, 404)
+                self.assertEqual(client.post("/api/v1/decisions", json={"revision_id":"unknown","decision":"approve"}).status_code, 409)

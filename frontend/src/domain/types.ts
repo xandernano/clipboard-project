@@ -47,7 +47,7 @@ export interface Advisory { state: 'ready' | 'unavailable'; summary?: string; su
 export interface RefreshedRevision { revision: number; observedAt: Instant; whatChanged: Change[] }
 
 export interface Proposal {
-  id: string; revision: number; facilityId: string; facilityName: string; place: string; operatorId: string; runId: string;
+  id: string; revision: number; revisionId?: string; editableFields?: string[]; facilityId: string; facilityName: string; place: string; operatorId: string; runId: string;
   classification: Exclude<Classification, 'unchanged'>; severity: Severity;
   /** Weighted signal score, 0 to 100. A ranking aid, not a probability. */
   score: number;
@@ -89,14 +89,14 @@ export interface AuditEvent {
 
 export interface RuleRevision {
   version: string; status: 'active' | 'candidate' | 'retired'; summary: string; createdAt: Instant;
-  benchmark: { labelledCases: number; precision: number; recall: number; reviewRate: number }; changes: string[];
+  benchmark: { labelledCases: number; precision: number; recall: number; reviewRate: number }; config?: Record<string, unknown>; evaluationId?: string; evaluationPassed?: boolean; changes: string[];
 }
 export interface LabelledOutcome { id: string; proposalId: string; facilityName: string; predicted: string; decided: string; agrees: boolean; at: Instant }
 export interface Learning { rules: RuleRevision[]; outcomes: LabelledOutcome[]; regressions: { label: string; active: number; candidate: number; of: number }[] }
 
 export interface Operator {
   id: string; name: string; adapter: string; adapterVersion: string; adapterState: 'healthy' | 'degraded' | 'down';
-  sourceUrl: string; listing: string; schedule: string; lastSuccessfulRunId: string; registeredAt: Instant; crmState: 'connected' | 'unreachable';
+  sourceUrl: string; listing: string; schedule: string; lastSuccessfulRunId: string; registeredAt: Instant; crmState: 'connected' | 'unreachable' | 'unknown';
 }
 
 export interface Overview {
@@ -104,5 +104,5 @@ export interface Overview {
 }
 
 /** Every read carries where its data came from, so a view can label it and can tell complete from partial. */
-export interface ReadMeta { asOf: Instant; runId: string; completeness: 'complete' | 'partial'; notice?: string; simulated: true }
+export interface ReadMeta { asOf: Instant; runId: string; completeness: 'complete' | 'partial'; notice?: string; simulated?: true }
 export interface Read<T> { data: T; meta: ReadMeta }
