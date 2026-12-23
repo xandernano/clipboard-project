@@ -1,0 +1,11 @@
+# Instructions for frontend design collaborator
+
+Read the accompanying Frontend Product Brief v0.1 as the source of product intent. Build a visually distinct, functional TypeScript/React frontend prototype with synthetic mock data and a replaceable typed data-adapter boundary. Visual design is your responsibility. Do not implement Python, SQL, CRM integration, matching or ownership policy. The backend team will supply frozen OpenAPI and data contracts later.
+
+Start with an information architecture and complete view/interaction inventory. Trace every interaction back to its workflow and document unresolved requirements. Design a professional operations workspace for both nontechnical reviewers and technical analysts. Prioritize the dashboard, review queue, proposal details, run history and execution feedback. Prepare other workspace views without inventing backend capabilities or presenting future functionality as implemented. Use accessible labels and responsive layouts. Provide keyboard-accessible controls, clear empty/loading/error states, and progressive disclosure of technical details.
+
+Use mock scenarios from the brief to test each state; explicitly mark simulated data and simulated execution. Mock approvals can update local mock state only. Approval must target a fixed revision and cannot be confused with verified completion. Never directly call a real CRM, expose credentials or implement auto-approval. Use TypeScript strict mode, typed data boundaries, modular components and a simple local run command. Keep placeholders replaceable; avoid committing generated types as authoritative until the actual API contract arrives.
+
+Deliver: view map, design and component decisions, TypeScript source, mock fixture definitions, mock adapter, interaction tests, setup/run instructions, and a list of assumptions/open questions and backend integration requirements. Document every user action in neutral SOP language. Include technical appendix explaining key components, data adapter and how a developer can change a control safely. Never reference any individual by name or use private assessment content.
+
+Stop short of real backend integration until contracts are frozen. No private credentials or proprietary source records are necessary.
