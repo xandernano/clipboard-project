@@ -149,3 +149,12 @@ class CrmReader:
             if len(results) == total:
                 return results
         raise CrmReadError("CRM pagination exceeded configured safety bound.")
+
+
+# Field aliases for the initial CRM adapter; values are source schema keys, not records.
+ASSESSMENT_MAPPING = AccountMapping({
+    **AccountMapping().fields,
+    'id':'account_id','address':'billing_street','city':'billing_city',
+    'state':'billing_state','postal_code':'billing_zip','care_offerings':'care_type',
+    'successor_id':'chow_current_account','duplicate_id':'duplicate_of_account',
+})

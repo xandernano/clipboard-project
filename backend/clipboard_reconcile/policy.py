@@ -12,9 +12,13 @@ class Plan:
     reason: str
 
 
+def crm_care(value):
+    return {'memory support':'Memory Care','short term rehabilitation nursing':'Skilled Nursing','short term rehabilitation':'Skilled Nursing'}.get(norm(value),value)
+
+
 def new_values(location,parent_id):
     return dict(name=location.name,address=location.address,city=location.city,state=location.state,
-                postal_code=location.postal_code,care_offerings=list(location.care_offerings),parent_id=parent_id,status='Active')
+                postal_code=location.postal_code,care_offerings=[crm_care(x) for x in location.care_offerings[:1]],parent_id=parent_id,status='Active')
 
 
 def protected(account):
@@ -44,7 +48,7 @@ def facility_plan(location,account,parent_id,outcome='matched'):
     for k,v in desired.items():
         old=getattr(account,k,None)
         if k=='care_offerings':
-            equal={norm(x) for x in old or ()}=={norm(x) for x in v}
+            equal=bool(old) and {norm(x) for x in old}.issubset({norm(crm_care(x)) for x in location.care_offerings})
         elif k=='address': equal=street(old)==street(v)
         elif k=='postal_code': equal=zip5(old)==zip5(v)
         elif k in ('name','city','state','status'): equal=norm(old)==norm(v)

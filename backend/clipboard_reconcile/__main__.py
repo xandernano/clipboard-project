@@ -4,7 +4,7 @@ import json
 
 from .database import initialize_database
 from .settings import Settings, ConfigurationError
-from .crm_reader import CrmReader, CrmReadError
+from .crm_reader import CrmReader, CrmReadError, ASSESSMENT_MAPPING
 
 
 def main() -> None:
@@ -17,7 +17,7 @@ def main() -> None:
         print(json.dumps({"database_initialized": True, "schema_version": version}))
     elif args.command in {"crm-ping", "crm-census"}:
         try:
-            with CrmReader(settings) as reader:
+            with CrmReader(settings, ASSESSMENT_MAPPING) as reader:
                 result = {"crm_reachable": reader.ping()} if args.command == "crm-ping" else {"accounts_read": len(reader.all_accounts())}
                 print(json.dumps(result))
         except (CrmReadError, ConfigurationError) as exc:

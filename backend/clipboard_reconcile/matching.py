@@ -13,7 +13,7 @@ def norm(value):
 
 
 def street(value):
-    aliases={'street':'st','road':'rd','avenue':'ave','drive':'dr','boulevard':'blvd','lane':'ln','court':'ct','north':'n','south':'s','east':'e','west':'w','highway':'hwy','parkway':'pkwy'}
+    aliases={'street':'st','road':'rd','avenue':'ave','drive':'dr','boulevard':'blvd','lane':'ln','court':'ct','north':'n','south':'s','east':'e','west':'w','highway':'hwy','parkway':'pkwy','northwest':'nw','northeast':'ne','southwest':'sw','southeast':'se','pk':'pike'}
     return ' '.join(aliases.get(x,x) for x in norm(value).split())
 
 
@@ -65,12 +65,18 @@ def rank(location, accounts, rules=MatchRules()):
     return sorted((candidate(location,a,rules) for a in accounts if a.address or a.city),key=lambda c:(-c.score,c.account.id))
 
 
+def plausible_candidate(location,c):
+    generic={'living','senior','care','healthcare','of','at','the','nursing','rehabilitation','community','communities','manor','center','centre'}
+    shared=(set(norm(location.name).split()) & set(norm(c.account.name).split()))-generic
+    return c.signals['state_exact'] and (c.score>=.48 and (c.signals['city_exact'] or c.signals['street_exact']) or c.signals['city_exact'] and c.signals['postal_exact'] and len(shared)>=2)
+
+
 def resolve(location, accounts, rules=MatchRules()):
     ranked=rank(location,accounts,rules)
     current=[c for c in ranked if (c.account.status or '').casefold()!='inactive' and not c.account.duplicate_id and not c.account.successor_id]
     viable=[c for c in current if c.strong and c.score>=rules.threshold]
     if not viable:
-        plausible=[c for c in current if c.score>=.48 and c.signals['state_exact'] and (c.signals['city_exact'] or c.signals['street_exact'])]
+        plausible=[c for c in current if plausible_candidate(location,c)]
         return None,(),ranked,'ambiguous' if plausible else 'create'
     # Same physical address identifies duplicate candidates, but survivor choice favors preserved history.
     best=viable[0]
