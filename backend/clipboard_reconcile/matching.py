@@ -1,0 +1,89 @@
+"""Deterministic facility resolution, independent of ownership and billing."""
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+import re
+import unicodedata
+from .scraper import Location
+from .crm_reader import AccountObservation
+
+
+def norm(value):
+    value=unicodedata.normalize('NFKD',value or '').casefold()
+    return ' '.join(re.findall(r'[a-z0-9]+',value))
+
+
+def street(value):
+    aliases={'street':'st','road':'rd','avenue':'ave','drive':'dr','boulevard':'blvd','lane':'ln','court':'ct','north':'n','south':'s','east':'e','west':'w','highway':'hwy','parkway':'pkwy'}
+    return ' '.join(aliases.get(x,x) for x in norm(value).split())
+
+
+def zip5(value):
+    return (value or '').strip()[:5]
+
+
+@dataclass(frozen=True)
+class MatchRules:
+    threshold: float = .79
+    margin: float = .10
+    name_threshold: float = .90
+    def __post_init__(self):
+        if not (0.5<=self.threshold<=1 and 0<=self.margin<=.5 and .5<=self.name_threshold<=1):
+            raise ValueError('Invalid matching thresholds.')
+
+
+@dataclass(frozen=True)
+class Candidate:
+    account: AccountObservation
+    score: float
+    signals: dict
+    conflicts: tuple[str,...]
+    strong: bool
+
+
+def candidate(location, account, rules=MatchRules()):
+    a,b=norm(location.name),norm(account.name)
+    name=SequenceMatcher(None,a,b,autojunk=False).ratio()
+    addr=bool(street(location.address) and street(location.address)==street(account.address))
+    city=bool(norm(location.city) and norm(location.city)==norm(account.city))
+    state=bool(location.state and location.state.upper()==(account.state or '').upper())
+    postal=bool(zip5(location.postal_code) and zip5(location.postal_code)==zip5(account.postal_code))
+    conflict=[]
+    if account.state and not state: conflict.append('State differs')
+    if account.city and not city: conflict.append('City differs')
+    if account.address and not addr: conflict.append('Street differs')
+    if account.postal_code and not postal: conflict.append('Postal code differs')
+    physical=addr and city and state
+    name_geo=name>=rules.name_threshold and city and state and (postal or a==b)
+    score=round(.45*addr+.20*name+.13*city+.10*state+.12*postal,4)
+    if physical: score=max(score,.88)
+    elif name_geo: score=max(score,.79)
+    return Candidate(account,score,{'name_similarity':round(name,4),'street_exact':addr,'city_exact':city,'state_exact':state,'postal_exact':postal},tuple(conflict),physical or name_geo)
+
+
+def rank(location, accounts, rules=MatchRules()):
+    # Inactive duplicates and protected historical accounts remain in evidence but cannot be selected as current.
+    return sorted((candidate(location,a,rules) for a in accounts if a.address or a.city),key=lambda c:(-c.score,c.account.id))
+
+
+def resolve(location, accounts, rules=MatchRules()):
+    ranked=rank(location,accounts,rules)
+    current=[c for c in ranked if (c.account.status or '').casefold()!='inactive' and not c.account.duplicate_id and not c.account.successor_id]
+    viable=[c for c in current if c.strong and c.score>=rules.threshold]
+    if not viable:
+        plausible=[c for c in current if c.score>=.48 and c.signals['state_exact'] and (c.signals['city_exact'] or c.signals['street_exact'])]
+        return None,(),ranked,'ambiguous' if plausible else 'create'
+    # Same physical address identifies duplicate candidates, but survivor choice favors preserved history.
+    best=viable[0]
+    same=[c for c in viable if c.signals['street_exact'] and c.signals['city_exact'] and c.signals['state_exact']]
+    if len(same)>1:
+        def survivor(c):
+            a=c.account
+            return (-(a.outstanding_ar or 0),-(a.lifetime_revenue or 0),-c.score,a.id)
+        best=sorted(same,key=survivor)[0]
+        duplicates=tuple(c for c in same if c.account.id!=best.account.id)
+        outsiders=[c for c in viable if c not in same]
+        if outsiders and outsiders[0].score>=best.score-rules.margin: return None,(),ranked,'ambiguous'
+        return best,duplicates,ranked,'matched'
+    if len(viable)>1 and best.score-viable[1].score<rules.margin:
+        return None,(),ranked,'ambiguous'
+    return best,(),ranked,'matched'
