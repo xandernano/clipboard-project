@@ -1,0 +1,46 @@
+import type { AuditEvent, Facility, Learning, Operator, Overview, Proposal, Read, Run } from '../domain/types';
+
+/* The only door between the views and any data. Views import this interface, never an implementation.
+   Method names are prototype vocabulary, not proposed API routes. */
+export interface ReconciliationClient {
+  overview(): Promise<Read<Overview>>;
+  proposals(): Promise<Read<Proposal[]>>;
+  proposal(id: string): Promise<Read<Proposal>>;
+  facilities(): Promise<Read<Facility[]>>;
+  facility(id: string): Promise<Read<Facility>>;
+  runs(): Promise<Read<Run[]>>;
+  run(id: string): Promise<Read<Run>>;
+  audit(): Promise<Read<AuditEvent[]>>;
+  learning(): Promise<Read<Learning>>;
+  operator(): Promise<Read<Operator>>;
+
+  /** Records a decision against one exact revision. Rejects with `RevisionConflict` if that revision is no longer current. */
+  decide(input: DecisionInput): Promise<Proposal>;
+  /** Makes the refreshed revision of a stale proposal the one under review. The previous decision does not carry over. */
+  openRefreshedRevision(proposalId: string): Promise<Proposal>;
+  /** Proposed affordance, unconfirmed. Starts a read-only run. */
+  startRun(): Promise<Run>;
+
+  /** Called after any change so open views can read again. Returns an unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+}
+
+export interface DecisionInput { proposalId: string; revision: number; decision: 'approved' | 'rejected'; rationale?: string }
+
+export class RevisionConflict extends Error {
+  constructor(readonly expected: number, readonly current: number) {
+    super(`Revision ${expected} is no longer current. Revision ${current} is under review.`);
+    this.name = 'RevisionConflict';
+  }
+}
+export class NotFound extends Error { constructor(what: string) { super(`${what} was not found.`); this.name = 'NotFound'; } }
+
+/** Prototype-only switches. The real client does not implement this. */
+export type ReadMode = 'normal' | 'loading' | 'empty' | 'degraded' | 'error';
+export type NextOutcome = 'verified' | 'stale' | 'partial' | 'failed';
+export interface SimulationSettings { readMode: ReadMode; nextOutcome: NextOutcome; advisoryAvailable: boolean; stepMs: number }
+export interface SimulationControls {
+  settings(): SimulationSettings;
+  configure(patch: Partial<SimulationSettings>): void;
+  reset(): void;
+}

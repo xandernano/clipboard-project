@@ -1,0 +1,34 @@
+import { CheckCircle, XCircle } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useClient, useRead } from '../data/hooks';
+import { CLASS, CLASS_ORDER, plural, RUN, stamp, time } from '../domain/labels';
+import type { Run } from '../domain/types';
+import { Back, Blank, Icon3D, IconWell, Missing, Notice, PageHead, ToneMark } from '../ui/kit';
+import { ReadView } from '../ui/ReadView';
+
+const total = (r: Run) => (r.proposals ? Object.values(r.proposals).reduce((a, b) => a + b, 0) : null);
+export function Runs() { return <ReadView read={useRead('runs', (c) => c.runs())}>{(d) => <List runs={d} />}</ReadView>; }
+function List({ runs }: { runs: Run[] }) {
+  const client = useClient(), nav = useNavigate(), [busy, setBusy] = useState(false), running = runs.some((r) => r.state === 'running');
+  return <><PageHead icon="radar" title="Runs" sub="A run reads the website and the CRM, then proposes changes. It cannot approve or write anything."><div><button className="btn ring" disabled={busy || running} onClick={async () => { setBusy(true); try { const r = await client.startRun(); nav(`/runs/${r.id}`); } finally { setBusy(false); } }}>{running ? 'A run is in progress' : 'Start a read-only run'}</button><p className="small faint">Proposed control, not confirmed</p></div></PageHead>
+    {runs.length ? <div className="glass tbl"><table className="stack"><thead><tr><th scope="col">Run</th><th scope="col">Result</th><th scope="col">Pages read</th><th scope="col">Matched</th><th scope="col">Accounts</th><th scope="col">Differences</th><th scope="col">Started by</th></tr></thead><tbody>{runs.map((r) => <tr key={r.id}><td data-l="Run"><Link className="cover" to={`/runs/${r.id}`}><b>{stamp(r.startedAt)}</b></Link><span className="id faint">{r.id}</span></td><td data-l="Result"><ToneMark tone={RUN[r.state].tone}>{RUN[r.state].label}</ToneMark></td><td data-l="Pages read"><Cover r={r} /></td><td data-l="Matched">{r.matched === null ? <Missing /> : `${r.matched} of ${r.facilitiesFound}`}</td><td data-l="Accounts">{r.crmAccounts ?? <Missing />}</td><td data-l="Differences">{total(r) ?? <Missing />}</td><td data-l="Started by">{r.trigger === 'manual' ? 'Person' : 'Schedule'}</td></tr>)}</tbody></table></div> : <div className="glass card"><Blank icon="radar" title="No runs yet">The first scheduled run will appear here.</Blank></div>}</>;
+}
+const Cover = ({ r }: { r: Run }) => <span className="cover-bar"><span className="tr" aria-hidden><i className={r.readPages < r.listedPages && r.state !== 'running' ? 'short' : ''} style={{ width: `${(r.readPages / r.listedPages) * 100}%` }} /></span>{r.readPages} of {r.listedPages}</span>;
+
+export function RunDetail() {
+  const { id = '' } = useParams(), back = <Back to="/runs">All runs</Back>, all = useRead('runs', (c) => c.runs());
+  return <ReadView back={back} read={useRead(`run:${id}`, (c) => c.run(id))}>{(r) => { const list = all.status === 'ready' ? all.data : []; const prev = list.slice(list.findIndex((x) => x.id === r.id) + 1).find((x) => x.state === 'completed'); return <>{back}<Detail r={r} prev={prev} /></>; }}</ReadView>;
+}
+function Detail({ r, prev }: { r: Run; prev?: Run }) {
+  const delta = (a: number | null, b?: number | null) => a === null || b === null || b === undefined ? <Missing /> : a === b ? 'No change' : `${a > b ? 'Up' : 'Down'} ${Math.abs(a - b)}`;
+  return <>
+    <header className="phead"><IconWell name={r.state === 'failed' ? 'plug' : r.state === 'running' ? 'radar' : r.state === 'degraded' ? 'hourglass' : 'seal'} size={108} /><div><h1>Run of {stamp(r.startedAt)}</h1><p className="dim">{r.trigger === 'manual' ? 'Started by a person' : 'Started by the schedule'}{r.endedAt ? `, finished ${time(r.endedAt)}` : ''}. <span className="id">{r.id}</span></p><div className="states"><ToneMark tone={RUN[r.state].tone}>{RUN[r.state].label}</ToneMark></div></div></header>
+    {r.state === 'failed' && <Notice tone="bad" title="This run did not read enough of the website">A location that was not read is not a location that disappeared. No facility was marked as missing, and no proposal was raised.</Notice>}
+    {r.state === 'degraded' && <Notice tone="warn" title="Some pages could not be read">Differences on the pages that loaded were still proposed. Missing listings were not evaluated.</Notice>}
+    {r.state === 'running' ? <section className="glass card"><h2>Reading {r.readPages} of {r.listedPages} pages</h2><div className="mt big-tr"><span className="tr" role="progressbar" aria-label="Pages read" aria-valuenow={r.readPages} aria-valuemin={0} aria-valuemax={r.listedPages}><i style={{ width: `${(r.readPages / r.listedPages) * 100}%` }} /></span></div><p className="small dim mt">Results appear when every check has finished. </p></section> : <>
+      <div className="two"><section className="glass card"><h2>Checks</h2><ul className="checks">{r.checks.map((c) => <li key={c.label}>{c.ok ? <CheckCircle size={22} weight="fill" className="g" aria-label="Passed" /> : <XCircle size={22} weight="fill" className="b" aria-label="Did not pass" />}<div><b>{c.label}</b><span className="small dim">{c.detail}</span></div></li>)}</ul></section>
+        <section className="glass card"><h2>What it counted</h2><table className="mini"><thead><tr><th scope="col"><span className="sr">Measure</span></th><th scope="col">This run</th><th scope="col">Since {prev ? stamp(prev.startedAt) : 'previous'}</th></tr></thead><tbody>{([['Facilities on the website', r.facilitiesFound, prev?.facilitiesFound], ['CRM accounts', r.crmAccounts, prev?.crmAccounts], ['Facilities matched', r.matched, prev?.matched], ['Waiting for a decision', r.pendingAfter, prev?.pendingAfter]] as const).map(([k, v, b]) => <tr key={k}><th scope="row">{k}</th><td><b>{v ?? <Missing />}</b></td><td className="dim">{delta(v, b)}</td></tr>)}</tbody></table></section></div>
+      {r.errors.length > 0 && <section className="glass card"><h2>{plural(r.errors.length, 'error')}</h2><ul className="checks">{r.errors.map((e) => <li key={e.code}><Icon3D name="plug" size={48} /><div><b>{e.message}</b><span className="id faint">{e.code}, {e.reference}</span></div></li>)}</ul></section>}
+      {r.proposals && <section className="glass card"><h2>{plural(total(r) ?? 0, 'difference')} found</h2><ul className="kinds">{CLASS_ORDER.filter((c) => r.proposals![c]).map((c) => <li key={c}><Icon3D name={CLASS[c].icon} size={60} /><b>{r.proposals![c]}</b><span>{r.proposals![c] === 1 ? CLASS[c].label : CLASS[c].plural}</span></li>)}</ul></section>}</>}</>;
+}

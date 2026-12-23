@@ -1,0 +1,106 @@
+/* ==========================================================================
+   PATINA GLASS: the design system for this workspace.
+   Sibling of an existing glass system: same dark and light grounds, same glass recipe, same 3px ring rule, same
+   monochrome 3D icons. Its own parts: mint as the main color, the patina gradient, Besley and Spline Sans.
+
+   Patina is copper turning to verdigris turning to mint. The metal stays, its surface changes. That is also this
+   product's subject: the building stays, its name and owner change. So copper always means "what the CRM has on
+   file" and mint always means "what the website shows today".
+   ========================================================================== */
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+:root {
+  --mint: #A6EFCF; --mint-core: #A6EFCF; --verdigris: #2B8F82; --copper: #F0A27A;
+  --yellow: #FFE27A; --violet: #C59BFF; --pink: #FF9EC7; --peri: #9DB4FF; --peach: #FFB38A;
+  --patina: conic-gradient(from var(--spin), #FFB38A, #DB7D53 12%, #8A4937 24%, #1F7F74 38%, #5CC9A7 50%, #A6EFCF 60%, #5CC9A7 70%, #1F7F74 80%, #B8653F 91%, #FFB38A);
+  --patina-line: linear-gradient(90deg, #FFB38A, #DB7D53 22%, #2B8F82 58%, #A6EFCF);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --display: 'Besley Variable', Besley, ui-serif, Georgia, serif;
+  --ui: 'Spline Sans Variable', 'Spline Sans', system-ui, sans-serif;
+  --mono: 'Spline Sans Mono Variable', 'Spline Sans Mono', ui-monospace, monospace;
+  --out: cubic-bezier(.22, 1, .36, 1); --roll: cubic-bezier(.25, 1.28, .5, 1);
+  --r-card: 26px; --r-ctl: 16px; --r-in: 12px;
+}
+:root, :root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1F1F1F; --plain: #1F1F1F; --raise: #2A2B2A; --ink: #F5F6F8; --ink-2: rgba(245, 246, 248, .74); --ink-3: rgba(245, 246, 248, .62);
+  --glass-top: rgba(255, 255, 255, .125); --glass-bot: rgba(255, 255, 255, .04); --glass-line: rgba(255, 255, 255, .13); --glass-hi: rgba(255, 255, 255, .28);
+  --drop: 0 24px 44px -26px rgba(0, 0, 0, .8); --glaze: radial-gradient(90% 180px at 20% -20px, rgba(255, 255, 255, .13), transparent 70%);
+  --track: rgba(255, 255, 255, .10); --hover: rgba(255, 255, 255, .07); --rule: rgba(255, 255, 255, .10);
+  --mint-t: #A6EFCF; --copper-t: #F6B391; --mint-w: rgba(166, 239, 207, .13); --copper-w: rgba(240, 162, 122, .15);
+  --warn-t: #FFE27A; --warn-w: rgba(255, 226, 122, .12); --bad-t: #FF9C9C; --bad-w: rgba(255, 120, 120, .14); --bad: #FF8080;
+  --c-correction: #FFE27A; --c-duplicate: #C59BFF; --c-create: #9BE8C4; --c-uncertain: #9DB4FF; --c-absent: #FF9EC7; --c-transition: #3FA796;
+  --au: #1F7F74; --aurora-o: .5; --grain-o: .10; --grain-m: overlay; --sheet: rgba(38, 40, 39, .94);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #F3F5F9; --plain: #FFFFFF; --raise: #FFFFFF; --ink: #1F1F1F; --ink-2: rgba(31, 31, 31, .78); --ink-3: rgba(31, 31, 31, .70);
+  --glass-top: rgba(255, 255, 255, .86); --glass-bot: rgba(255, 255, 255, .56); --glass-line: rgba(255, 255, 255, .95); --glass-hi: #fff;
+  --drop: 0 22px 40px -26px rgba(40, 90, 80, .42), 0 2px 6px -2px rgba(40, 90, 80, .10); --glaze: radial-gradient(90% 180px at 20% -20px, rgba(255, 255, 255, .9), transparent 70%);
+  --track: rgba(31, 31, 31, .09); --hover: rgba(31, 31, 31, .05); --rule: rgba(31, 31, 31, .10);
+  --mint-t: #14684F; --copper-t: #98431F; --mint-w: rgba(92, 201, 167, .20); --copper-w: rgba(240, 150, 105, .20);
+  --warn-t: #7A5A00; --warn-w: rgba(255, 214, 80, .30); --bad-t: #B3263C; --bad-w: rgba(230, 80, 90, .13); --bad: #D8485A;
+  --c-correction: #E3B21E; --c-duplicate: #A46FEF; --c-create: #45BE93; --c-uncertain: #6F8CF0; --c-absent: #EE6DA4; --c-transition: #1C6F66;
+  --au: #6FD3B4; --aurora-o: .55; --grain-o: .06; --grain-m: multiply; --sheet: rgba(250, 251, 253, .96);
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 90px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, p, dl, dd, ul, ol, figure { margin: 0; padding: 0; } ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.012em; line-height: 1.16; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.1vw, 40px); } h2 { font-size: 21px; } h3 { font-size: 17px; }
+a { color: inherit; } button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--mint-t); outline-offset: 3px; border-radius: 10px; }
+code, .id { font: 450 .88em/1.4 var(--mono); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dim { color: var(--ink-2); } .faint { color: var(--ink-3); } .small { font-size: 13.5px; } .row { display: flex; align-items: center; gap: 10px; } .wrap { flex-wrap: wrap; } .push { margin-left: auto; }
+
+/* ground */
+.aurora { position: fixed; inset: -34vh -10vw auto; height: 78vh; pointer-events: none; opacity: var(--aurora-o); filter: blur(60px); z-index: -2;
+  background: radial-gradient(30% 46% at 16% 52%, #DB7D53, transparent 72%), radial-gradient(26% 40% at 38% 40%, #FFB38A, transparent 72%), radial-gradient(34% 50% at 62% 48%, var(--au), transparent 72%), radial-gradient(28% 44% at 86% 46%, #A6EFCF, transparent 72%); }
+.grain { position: fixed; inset: 0; background: var(--grain); background-size: 180px; opacity: var(--grain-o); mix-blend-mode: var(--grain-m); pointer-events: none; z-index: 60; }
+
+/* glass. Blur is used only where content scrolls underneath; the aurora behind cards is already soft. */
+.glass { position: relative; border-radius: var(--r-card); background: var(--glaze), linear-gradient(165deg, var(--glass-top), var(--glass-bot)); box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-line), var(--drop); }
+.glass.blur { -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); }
+.card { padding: 24px; }
+
+/* THE RING RULE: 3px turning patina outline, 3px gap in the ground color, then the core (mint when primary). */
+.ring { position: relative; isolation: isolate; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .10), transparent 55%), var(--plain); box-shadow: inset 0 0 0 3px var(--plain); }
+.ring.primary { background: linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 58%), var(--mint-core); color: #1F1F1F; }
+.ring::after { content: ''; position: absolute; inset: -3px; padding: 3px; border-radius: inherit; pointer-events: none; background: var(--patina); animation: spin 5s linear infinite;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); filter: drop-shadow(0 0 4px rgba(219, 125, 83, .35)) drop-shadow(0 0 5px rgba(92, 201, 167, .30)); }
+@keyframes spin { to { --spin: 360deg; } }
+
+/* controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 600; font-size: 15px; white-space: nowrap; text-decoration: none; transition: transform .18s var(--out), background-color .18s, opacity .18s; margin: 3px; }
+.btn:active { transform: scale(.97); } .btn svg { flex: none; }
+.btn.plain { background: linear-gradient(180deg, var(--glass-top), var(--glass-bot)); box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-line); margin: 0; }
+.btn.plain:hover { background-color: var(--hover); } .btn.sm { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.btn[disabled], .btn[aria-disabled='true'] { opacity: .45; cursor: not-allowed; } .btn[disabled].ring::after { animation: none; filter: grayscale(1); }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, var(--glass-top), var(--glass-bot)); box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-line); flex: none; }
+.icon-btn:hover { background-color: var(--hover); }
+.link { font-weight: 600; text-decoration: underline; text-decoration-color: var(--mint-t); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.link:hover { color: var(--mint-t); }
+.seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg button { flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; font-weight: 560; font-size: 14px; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s; }
+.seg button[aria-pressed='true'], .seg button[aria-selected='true'] { background: linear-gradient(180deg, rgba(255, 255, 255, .5), transparent 60%), var(--mint-core); color: #1F1F1F; box-shadow: 0 6px 16px -8px rgba(92, 201, 167, .9); }
+.field { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border-radius: var(--r-ctl); background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.field:focus-within { outline: 3px solid var(--mint-t); outline-offset: 2px; } .field input, .field select { flex: 1; background: none; border: 0; outline: 0; min-height: 42px; font-size: 15px; width: 100%; } .field select { appearance: none; cursor: pointer; padding-right: 4px; text-overflow: ellipsis; }
+.field select option { background: var(--raise); color: var(--ink); } .field .lab { color: var(--ink-3); font-size: 14px; white-space: nowrap; flex: none; } .field input::placeholder { color: var(--ink-3); }
+textarea { width: 100%; border: 0; border-radius: var(--r-ctl); background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-line); padding: 12px 14px; min-height: 84px; resize: vertical; }
+
+/* 3D icons: white on dark, black on light. 30-frame strips. They loop when they are the subject or being pointed at. */
+.i3 { --s: 48px; display: block; width: var(--s); height: var(--s); flex: none; background: var(--i-dark) 0 0 / calc(var(--s) * 30) var(--s) no-repeat; animation: i3 2.4s steps(30) infinite paused; }
+[data-theme='light'] .i3 { background-image: var(--i-light); }
+.i3.loop, .h3d:hover .i3, .h3d:focus-visible .i3 { animation-play-state: running; }
+@keyframes i3 { to { background-position-x: calc(var(--s) * -30); } }
+
+/* rolling digits */
+.roll { display: inline-flex; line-height: 1; } .roll > span { display: inline-block; height: 1em; overflow: hidden; } .roll .d { width: .62em; text-align: center; } .roll i { display: block; font-style: normal; transition: transform .8s var(--roll); } .roll i b { display: block; height: 1em; font-weight: inherit; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } } @keyframes fade { from { opacity: 0; } }
+@keyframes pulse { 50% { opacity: .35; } } @keyframes shimmer { to { background-position-x: -200%; } } @keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

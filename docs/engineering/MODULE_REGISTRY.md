@@ -29,3 +29,5 @@ Each module package will define inputs, outputs, allowed edits, dependencies, te
 
 ## Implementation status
 P01 foundation implements the settings portion of M01 and versioned local schema initialization/base connection portion of M06. Remaining M01/M06 service config models, repositories and queries are not implemented yet. Other modules remain planned.
+
+P02: M02 read-only transport, account pagination and normalization implemented and tested offline. M19 local /health implemented; other endpoints remain planned. The CRM writer is not present.

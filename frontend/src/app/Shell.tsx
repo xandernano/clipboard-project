@@ -1,0 +1,69 @@
+import { Flask, List, Moon, Sun, X } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import type { NextOutcome, ReadMode } from '../data/client';
+import { useClient, useRead, useSimulation } from '../data/hooks';
+import { BackendStatus } from '../ui/BackendStatus';
+import { Icon3D, Seg, Sheet, type IconName } from '../ui/kit';
+
+const NAV: { to: string; label: string; icon: IconName; end?: boolean }[][] = [
+  [{ to: '/', label: 'Dashboard', icon: 'gauge', end: true }, { to: '/queue', label: 'Review queue', icon: 'tray' }],
+  [{ to: '/facilities', label: 'Facilities', icon: 'facility' }, { to: '/history', label: 'Ownership history', icon: 'signpost' }, { to: '/audit', label: 'Audit log', icon: 'stamp' }],
+  [{ to: '/runs', label: 'Runs', icon: 'radar' }, { to: '/analytics', label: 'Analytics', icon: 'bars' }],
+  [{ to: '/learning', label: 'Advice and rules', icon: 'spark' }, { to: '/operator', label: 'Operator', icon: 'plug' }],
+];
+
+export function useTheme() {
+  const [theme, set] = useState(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('orw-theme', theme); } catch { /* storage is optional */ } }, [theme]);
+  return [theme, () => set((t) => (t === 'dark' ? 'light' : 'dark'))] as const;
+}
+
+export function Shell() {
+  const [theme, toggle] = useTheme(), [menu, setMenu] = useState(false), [sim, setSim] = useState(false);
+  const loc = useLocation(), main = useRef<HTMLElement>(null), first = useRef(true), settings = useSimulation();
+  const read = useRead('nav', (c) => c.proposals());
+  const pending = read.status === 'ready' ? read.data.filter((p) => p.decision.state === 'pending').length : null;
+  useEffect(() => { setMenu(false); if (first.current) { first.current = false; return; } window.scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [loc.pathname]);
+  const changed = settings && (settings.readMode !== 'normal' || settings.nextOutcome !== 'verified' || !settings.advisoryAvailable);
+  return (
+    <>
+      <div className="aurora" aria-hidden /><div className="grain" aria-hidden />
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
+      <header className="mobar glass blur"><button className="icon-btn" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}</button><b>Ownership Reconciliation</b></header>
+      <div className="frame">
+        <nav className={`rail glass blur${menu ? ' open' : ''}`} aria-label="Workspace">
+          <div className="brand"><span className="ring"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden><path d="M12 4v18H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#F0A27A" /><path d="M14 4v18h5a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z" fill="#A6EFCF" /></svg></span><span>Ownership<br />Reconciliation</span></div>
+          {NAV.map((g, i) => <ul key={i}>{g.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className="h3d"><Icon3D name={n.icon} size={42} /><span>{n.label}</span>{n.to === '/queue' && pending !== null && <em aria-label={`${pending} need a decision`}>{pending}</em>}</NavLink></li>)}</ul>)}
+          <div className="rail-foot">
+            {settings && <button className="btn plain sm" onClick={() => setSim(true)}><Flask size={18} weight="fill" aria-hidden />Test controls{changed && <i className="dot"><span className="sr">settings changed</span></i>}</button>}
+            <button className="icon-btn" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>{theme === 'dark' ? <Sun size={19} weight="bold" /> : <Moon size={19} weight="bold" />}</button>
+          </div>
+        </nav>
+        <main ref={main} id="main" tabIndex={-1}>
+          
+          <BackendStatus />
+          <div className="view" key={loc.pathname}><Outlet /></div>
+        </main>
+      </div>
+      <Simulation open={sim} onClose={() => setSim(false)} />
+    </>
+  );
+}
+
+const READ: [ReadMode, string][] = [['normal', 'Normal'], ['loading', 'Loading'], ['empty', 'Empty'], ['degraded', 'Partial'], ['error', 'Error']];
+const NEXT: [NextOutcome, string][] = [['verified', 'Verified'], ['stale', 'Out of date'], ['partial', 'Partly applied'], ['failed', 'Failed']];
+function Simulation({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const c = useClient(), s = useSimulation(); if (!s || !c.configure) return null;
+  const set = c.configure.bind(c);
+  return (
+    <Sheet open={open} onClose={onClose} title="Test controls" side>
+      <div className="row"><h2>Test controls</h2><button className="icon-btn push" onClick={onClose} aria-label="Close"><X size={18} weight="bold" /></button></div>
+      <p className="dim">Explore different workflow outcomes using sample records.</p>
+      <h3>What views receive</h3><Seg label="What views receive" value={s.readMode} options={READ} onChange={(readMode) => set({ readMode })} />
+      <h3>How the next approval turns out</h3><Seg label="How the next approval turns out" value={s.nextOutcome} options={NEXT} onChange={(nextOutcome) => set({ nextOutcome })} />
+      <h3>Advisory summaries</h3><Seg label="Advisory summaries" value={s.advisoryAvailable ? 'on' : 'off'} options={[['on', 'Available'], ['off', 'Unavailable']]} onChange={(v) => set({ advisoryAvailable: v === 'on' })} />
+      <button className="btn plain" onClick={() => { c.reset?.(); onClose(); }}>Reset sample records</button>
+    </Sheet>
+  );
+}
