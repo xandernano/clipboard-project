@@ -3,10 +3,10 @@
 **Purpose:** record the design decisions so new views stay in the system. **Audience:** designers, developers. **Source of truth:** `src/styles/patina.css`. **Status:** implemented.
 
 ## Idea
-Copper turns to verdigris, then to mint. The metal stays and its surface changes. In this product the building stays and its name and owner change. One meaning follows from that and is used everywhere:
+The building stays while its name and owner change. The two brand accents preserve the existing evidence distinction:
 
-- **Copper is what the CRM has on file.**
-- **Mint is what the website shows today.**
+- **Rose is what the CRM has on file.**
+- **Lemon yellow is what the website shows today.**
 - The patina gradient, where one becomes the other, is a change being carried out.
 
 ## Relation to the parent system
@@ -17,8 +17,8 @@ Patina Glass is a sibling of Prism Glass, not a reskin.
 | Grounds | `#1F1F1F`, `#F3F5F9` | Same |
 | Glass, grain, soft color behind the header | Yes | Same recipe |
 | Ring: 3px turning outline, 3px gap, core | Rainbow | Same construction, patina gradient |
-| Main color | `#ADD8E6` | Mint `#A6EFCF` |
-| Pastels | Yellow, peach, pink, violet, mint | Same, used for types of difference |
+| Main color | `#ADD8E6` | Lemon yellow `#faf98d`, rose `#ba3e53` |
+| Pastels | Yellow, peach, pink, violet, mint | Distinct colors for types of difference |
 | Display type | Fraunces | Besley |
 | Interface type | Funnel Sans, Funnel Display | Spline Sans |
 | IDs | None | Spline Sans Mono |
@@ -28,12 +28,12 @@ Patina Glass is a sibling of Prism Glass, not a reskin.
 | Token | Dark | Light | Job |
 |---|---|---|---|
 | `--bg` | `#1F1F1F` | `#F3F5F9` | Ground |
-| `--mint-core` | `#A6EFCF` | same | Primary controls, selection |
-| `--mint-t`, `--copper-t` | `#A6EFCF`, `#F6B391` | `#14684F`, `#98431F` | Text and marks |
-| `--patina` | `#FFB38A` `#DB7D53` `#8A4937` `#1F7F74` `#5CC9A7` `#A6EFCF` | same | Rings only |
+| `--accent-primary`, `--accent-secondary` | `#faf98d`, `#ba3e53` | same | Brand colors, primary controls, CRM evidence |
+| `--mint-t`, `--copper-t` | `#faf98d`, `#f2a1ae` | `#66610d`, `#90283e` | Contrast-adjusted text and marks |
+| `--patina` | Rose through gold to lemon yellow | same | Rings only |
 | `--c-*` | One per type of difference | Deeper steps | Tiles, bars, tags. Always with a glyph or label |
 
-Error red is kept for failed and recovery-needed. It is not used for differences, because a difference is normal work.
+The existing mint, copper and verdigris token names remain as compatibility aliases in the CSS, not visible labels. Primary filled controls use dark text on lemon yellow; light-mode text uses deeper shades so yellow is readable on white. Error and warning colors remain separate semantic tokens: labels and icons distinguish failures from normal differences.
 
 ## Rules
 1. The turning ring marks the subject of a view and its main action. Do not put it on secondary items.

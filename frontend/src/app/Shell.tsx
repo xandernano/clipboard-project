@@ -33,7 +33,7 @@ export function Shell() {
       <header className="mobar glass blur"><button className="icon-btn" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}</button><b>Ownership Reconciliation</b></header>
       <div className="frame">
         <nav className={`rail glass blur${menu ? ' open' : ''}`} aria-label="Workspace">
-          <div className="brand"><span className="ring"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden><path d="M12 4v18H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#F0A27A" /><path d="M14 4v18h5a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z" fill="#A6EFCF" /></svg></span><span>Ownership<br />Reconciliation</span></div>
+          <div className="brand"><span className="ring"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden><path d="M12 4v18H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="var(--accent-secondary)" /><path d="M14 4v18h5a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z" fill="var(--accent-primary)" /></svg></span><span>Ownership<br />Reconciliation</span></div>
           {NAV.map((g, i) => <ul key={i}>{g.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className="h3d"><Icon3D name={n.icon} size={42} /><span>{n.label}</span>{n.to === '/queue' && pending !== null && <em aria-label={`${pending} need a decision`}>{pending}</em>}</NavLink></li>)}</ul>)}
           <div className="rail-foot">
             {settings && <button className="btn plain sm" onClick={() => setSim(true)}><Flask size={18} weight="fill" aria-hidden />Test controls{changed && <i className="dot"><span className="sr">settings changed</span></i>}</button>}
