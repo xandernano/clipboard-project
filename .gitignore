@@ -1,0 +1,33 @@
+# Secrets and private configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+private/
+assessment/
+# Local state and raw source data
+data/
+state/
+snapshots/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.jsonl
+logs/
+# Build and tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+node_modules/
+dist/
+build/
+.DS_Store
