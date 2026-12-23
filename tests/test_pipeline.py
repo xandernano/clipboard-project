@@ -34,6 +34,17 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1)
             c.close()
 
+    def test_correction_includes_every_visibly_different_field(self):
+        from backend.clipboard_reconcile.policy import facility_plan
+        loc=Location('https://example.test/communities/a','Bellhaven of Zanesville','2680 Maple Ave','Zanesville','OH','43701',('Short-Term Rehabilitation & Nursing',))
+        account=parse_account({'id':'a','name':'Cedar Trail of Zanesville','parent_id':'p','address':'2680 Maple Avenue','city':'Zanesville','state':'OH','postal_code':'43701','care_offerings':['Skilled Nursing'],'status':'Active','lifetime_revenue':0,'outstanding_ar':0},AccountMapping())
+        plan=facility_plan(loc,account,'p')
+        self.assertEqual(plan.operations[0]['fields'],{
+            'name':'Bellhaven of Zanesville',
+            'address':'2680 Maple Ave',
+            'care_offerings':['Short-Term Rehabilitation & Nursing'],
+        })
+
     # An unrelated account correction must not reopen a previously rejected ambiguous identity. Material changes still require review.
     def test_rejected_ambiguity_ignores_unrelated_candidate_edits(self):
         from dataclasses import replace
