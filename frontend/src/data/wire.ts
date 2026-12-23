@@ -8,7 +8,7 @@ export type WireRun = { "id": string; "operator_id": string; "rule_version_id": 
 export type WireRunRequest = { "operator_id": string; "scope_kind": "operator" | "facility"; "facility_id"?: string | null };
 export type WireFacilityFields = { "name": string; "address": string | null; "city": string | null; "state": string | null; "postal_code": string | null; "care_offerings": Array<string> };
 export type WireFacility = { "id": string; "operator_id": string; "fields": WireFacilityFields; "updated_at": string };
-export type WireAccount = { "id": string; "parent_id": string | null; "parent_name": string | null; "fields": WireFacilityFields; "status": string | null; "relation": "current" | "historical" | "duplicate" | "candidate" | "unknown"; "observed_at": string };
+export type WireAccount = { "id": string; "parent_id": string | null; "parent_name": string | null; "fields": WireFacilityFields; "status": string | null; "relation": "current" | "historical" | "duplicate" | "candidate" | "unknown"; "observed_at": string; "lifetime_revenue"?: string | null; "outstanding_ar"?: string | null };
 export type WireEvidence = { "id": string; "source_kind": "website" | "crm" | "history" | "reviewer" | "rule"; "observed_at": string; "label": string; "reference": string | null; "details": Record<string, unknown> };
 export type WireSignal = { "field": string; "source_value": unknown; "account_value": unknown; "normalized_source": unknown; "normalized_account": unknown; "state": "agree" | "partial" | "conflict" | "unknown"; "score": number | null; "reason": string };
 export type WireCandidate = { "account_id": string; "rank": number; "identity_score": number | null; "signals": Array<WireSignal>; "conflicts": Array<string>; "relation": "current" | "historical" | "duplicate" | "candidate" | "unknown" };
@@ -42,4 +42,3 @@ export type WireTimelineEventPage = { "data": Array<WireTimelineEvent>; "paginat
 export type WireProposalPage = { "data": Array<WireProposal>; "pagination": WirePageInfo };
 export type WireAuditEventPage = { "data": Array<WireAuditEvent>; "pagination": WirePageInfo };
 export type WireRuleVersionPage = { "data": Array<WireRuleVersion>; "pagination": WirePageInfo };
-

@@ -56,6 +56,15 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len(w.calls),2)
         with self.assertRaises(ExecutionError):execute(c,d['id'],w)
         c.close()
+    def test_review_edit_requires_fresh_revision_and_survives_repeat(self):
+        c=connect_database(self.s);original=list_proposals(c)[0]
+        updated=revise(c,original['id'],original['revision_id'],None,[{'field':'name','value':'Reviewed Name'}],'Reviewed public name',[])
+        self.assertNotEqual(updated['revision_id'],original['revision_id'])
+        self.assertEqual(updated['revision_number'],2)
+        with self.assertRaises(ReviewError):decide(c,original['revision_id'],'reject')
+        self.pipeline()
+        self.assertEqual(list_proposals(c)[0]['revision_id'],updated['revision_id'])
+        c.close()
     def test_stale_blocks_before_write(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id'];d=decide(c,rid,'approve',write_available=True)
         w=FakeWriter([replace(a,outstanding_ar=0) if a.id=='a' else a for a in self.accounts])

@@ -26,7 +26,7 @@ export interface CrmAccount {
   id: string; facilityId: string | null; name: string; parent: string; address: string; city: string; state: string;
   phone: string | null; care: string[]; role: AccountRole;
   /** Reported by the backend policy service. The client never works this out. */
-  protectedHistory: boolean;
+  protectedHistory: boolean; lifetimeRevenue?: string | null; outstandingAR?: string | null; status?:string | null;
   observedAt: Instant;
 }
 

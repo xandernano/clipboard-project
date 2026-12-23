@@ -12,7 +12,7 @@ def facility_view(r): return {'id':r['id'],'operator_id':r['operator_id'],'field
 def account_view(a,ts,relation='candidate'):
     return {'id':a['id'],'parent_id':a.get('parent_id'),'parent_name':a.get('parent_name'),
             'fields':{k:a.get(k) for k in ('name','address','city','state','postal_code','care_offerings')},
-            'status':a.get('status'),'relation':'historical' if a.get('successor_id') else 'duplicate' if a.get('duplicate_id') else relation,'observed_at':ts}
+            'status':a.get('status'),'lifetime_revenue':a.get('lifetime_revenue'),'outstanding_ar':a.get('outstanding_ar'),'relation':'historical' if a.get('successor_id') else 'duplicate' if a.get('duplicate_id') else relation,'observed_at':ts}
 def active_revisions(conn,operator=None):
     # Full run replaces active queue; targeted run replaces only its scope. Degraded runs freeze pending approval.
     result={}

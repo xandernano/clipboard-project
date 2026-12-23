@@ -2662,6 +2662,26 @@
           "observed_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "lifetime_revenue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outstanding_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

@@ -14,7 +14,7 @@ const EXEC: [string, string][] = [['', 'Any'], ['attention', 'Did not finish'], 
 export function filterProposals(all: Proposal[], q: URLSearchParams): Proposal[] {
   const g = (k: string) => q.get(k) ?? '', dec = (g('decision') || 'pending') as Dec, text = g('q').trim().toLowerCase(), ex = g('exec'), sort = (g('sort') || 'severity') as Sort;
   return all.filter((p) => (dec === 'all' || p.decision.state === dec) && (!g('type') || p.classification === g('type')) && (!ex || (ex === 'moving' ? isMoving(p.execution.state) : ex === 'attention' ? needsAttention(p) : p.execution.state === ex))
-    && (!g('score') || band(p.score) === g('score')) && (!g('run') || p.runId === g('run')) && (!g('operator') || p.operatorId === g('operator'))
+    && (!g('parent') || p.accounts.some(a=>a.role!=='candidate'&&a.parent===g('parent'))) && (!g('score') || band(p.score) === g('score')) && (!g('run') || p.runId === g('run')) && (!g('operator') || p.operatorId === g('operator'))
     && (!text || [p.facilityName, p.place, p.id, p.reason, ...p.accounts.flatMap((a) => [a.id, a.name, a.parent])].join(' ').toLowerCase().includes(text)))
     .sort((a, b) => sort === 'score' ? b.score - a.score : sort === 'age' ? a.observedAt.localeCompare(b.observedAt) : sort === 'new' ? b.observedAt.localeCompare(a.observedAt) : SEV[a.severity] - SEV[b.severity] || b.score - a.score);
 }
@@ -38,6 +38,7 @@ function Ready({ all }: { all: Proposal[] }) {
           <Select label="Signals" value={q.get('score') ?? ''} onChange={(v) => set('score', v)} options={[['', 'Any'], ['Strong', 'Strong'], ['Moderate', 'Moderate'], ['Weak', 'Weak']]} />
           <Select label="Run" value={q.get('run') ?? ''} onChange={(v) => set('run', v)} options={[['', 'Any'], ...[...new Set(all.map((p) => p.runId))].sort().reverse().map((r): [string, string] => [r, r])]} />
           <Select label="Operator" value={q.get('operator') ?? ''} onChange={(v) => set('operator', v)} options={[['', 'All'], ...[...new Set(all.map(p=>p.operatorId))].map((id):[string,string]=>[id,id])]} />
+          <Select label="Parent" value={q.get("parent")??""} onChange={v=>set("parent",v)} options={[[ "", "Any"],...[...new Set(all.flatMap(p=>p.accounts.filter(a=>a.role!=='candidate').map(a=>a.parent)))].sort().map((v):[string,string]=>[v,v])]} />
           <Select label="Sort" value={(q.get('sort') || 'severity') as Sort} onChange={(v) => set('sort', v === 'severity' ? '' : v)} options={SORTS} /></div>
       </section>
       <div className="row"><p role="status"><b>{rows.length}</b> <span className="dim">of {all.length} shown</span></p>{touched && <button className="link push" onClick={() => setQ({}, { replace: true })}>Clear filters</button>}</div>

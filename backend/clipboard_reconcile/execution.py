@@ -76,13 +76,15 @@ def execute(conn,decision_id,writer):
         for op in ops:
             if op['kind']=='patch':
                 a=fresh[op['account_id']]
+                if 'parent_id' in op['fields'] and (op['fields']['parent_id'] not in fresh or op['fields']['parent_id']==a.id):raise ExecutionError('Target parent is invalid.')
                 if 'parent_id' in op['fields'] and op['fields']['parent_id']!=a.parent_id and protected(a) is not False:
                     raise ExecutionError('Billing protection prevents direct reparenting.')
                 if 'duplicate_id' in op['fields'] and (protected(a) is not False or op['fields']['duplicate_id'] not in fresh or op['fields']['duplicate_id']==a.id):
                     raise ExecutionError('Duplicate disposition is unsafe.')
             else:
                 f=op['fields']
-                if any(a.parent_id==f['parent_id'] and not a.successor_id and not a.duplicate_id and (a.status or '').lower()!='inactive'
+                if f.get('parent_id') not in fresh:raise ExecutionError('Target parent is missing.')
+                if any(not (row['classification']=='protected_transition' and a.id==ops[1]['account_id']) and not a.successor_id and not a.duplicate_id and (a.status or '').lower()!='inactive'
                        and street(a.address)==street(f['address']) and norm(a.city)==norm(f['city']) and norm(a.state)==norm(f['state']) for a in fresh.values()):
                     raise ExecutionError('An existing current account already matches the proposed creation.')
         conn.execute("UPDATE execution_attempts SET status='executing' WHERE id=?",(attempt,))
@@ -98,6 +100,11 @@ def execute(conn,decision_id,writer):
             conn.execute("UPDATE execution_steps SET status='remote_recorded',remote_account_id=?,updated_at=? WHERE decision_id=? AND ordinal=?",(remote.id,now(),decision_id,i))
             proof=writer.account(remote.id)
             if not verify_fields(proof,f):raise ExecutionError('Returned record did not verify against approved values.')
+            if op['kind']=='patch':
+                preserved={k:v for k,v in expected[op['account_id']].items() if k not in f}
+                actual={k:v for k,v in stable_account(proof).items() if k not in f}
+                if js(preserved)!=js(actual):raise ExecutionError('An unapproved field changed during write-back.')
+
             conn.execute("UPDATE execution_steps SET status='verified',after_json=?,updated_at=? WHERE decision_id=? AND ordinal=?",(js(stable_account(proof)),now(),decision_id,i));verified+=1
         status='applied';error=None
     except Exception:
