@@ -28,5 +28,8 @@
 | INT-024 | Open | API schema, status mapping and recovery implementation |
 | INT-025 | Confirmed | Rule configuration workspace with versioning, validation and testing before promotion |
 
+| INT-026 | Confirmed | Freeze feature scope to the existing agreed product capabilities; no expansion during discovery or implementation without an explicit trade-off and approval |
+| INT-027 | Confirmed | Implement Gemini Developer API free-tier integration inside existing advisory AI module; preserve deterministic operation and safe data handling |
+
 ## Change control
 Append dated decisions and rationale to DECISION_LOG; do not silently convert proposals into confirmed choices. Map changed intentions to requirements, flows, modules and acceptance tests.

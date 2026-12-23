@@ -17,7 +17,7 @@ Proposed logical Python modules in one deployable app; names are not frozen file
 | M11 Proposals | Operation groups, alternative candidate revisions, fingerprint | F11,F28 |
 | M12 Decisions | Individual/bulk authorization and durable review state | F14,F27 |
 | M13 Execution | Guarded writes, checkpoints, recovery | F15–F19 |
-| M14 AI | Advisory evidence summaries | F13 |
+| M14 AI | Gemini free-tier adapter, permitted evidence payloads, advisory explanations/recommendations, deterministic fallback | F13 |
 | M15 Learning | Labeled outcomes, rule drafts, benchmark evaluation and explicit version promotion | F23,F29 |
 | M16 Run health | Coverage gates and anomalies | F06 |
 | M17 Analytics | SQL reporting and trends | F21 |

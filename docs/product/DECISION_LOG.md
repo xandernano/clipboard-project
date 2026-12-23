@@ -33,3 +33,7 @@ See INTENT_REGISTRY. Round 2 is confirmed below. Next discovery concerns identit
 | D17 All planned capabilities, phased | Accepted | Deliver a sound core before optional breadth | INT-022/R27 |
 
 Exact batch eligibility, editable fields, configuration permissions, schema and release order remain to be specified. These are confirmed capabilities, not implementation claims.
+
+## 2026-12-22 — Scope freeze and provider boundary
+- D18 Accepted (INT-026/R27): Freeze the agreed product scope. Later rounds resolve behavior and technical contracts only; no unrequested expansion. New scope requires explicit approval and a documented trade-off. Prefer a simple, safe implementation and defer elaboration that does not support core acceptance or a confirmed differentiator.
+- D19 Accepted (INT-027/R17): Implement a real Gemini Developer API free-tier adapter for evidence explanations, advisory recommendations and summaries within M14. The deterministic core works independently. Use backend-only credentials, permitted non-confidential inputs and local fallback. No paid billing, extra providers, direct CRM access, or AI authority. Google's free usage and data terms are checked at integration time; official terms prohibit transmitting sensitive, confidential and personal information to unpaid services.

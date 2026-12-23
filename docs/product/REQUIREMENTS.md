@@ -20,7 +20,7 @@ Draft, pending detailed discovery and source contract verification.
 | R14 | Expose typed, validated REST contracts for independent frontend | Core |
 | R15 | Offer filtering, run health, searchable audit history and metrics | Enhancement |
 | R16 | Show observed facility and ownership timeline | Enhancement |
-| R17 | Explain conflicting evidence with optional advisory AI | Enhancement |
+| R17 | Integrate an available Gemini Developer API free-tier model for optional evidence explanations, advisory recommendations and digest, with safe payload filtering and deterministic fallback | Enhancement |
 | R18 | Evaluate feedback against a versioned benchmark before rule promotion | Enhancement |
 | R19 | Document installation, tests, assumptions and operating recovery | Core |
 | R20 | Keep credentials and private source data out of public Git | Core |
@@ -34,5 +34,9 @@ Draft, pending detailed discovery and source contract verification.
 | R27 | Provide all confirmed workspace capabilities through prioritized releases without claiming deferred functionality is implemented | Phased |
 
 Tier assignments for newly confirmed functionality are proposed; exact release sequencing remains open.
+
+## Scope and integration acceptance constraints
+- R27 is a ceiling: subsequent design decisions must refine, not expand, agreed capabilities. New scope requires explicit approval and recorded trade-off.
+- R17 is a real integration requirement (not a placeholder). Validate the configured Gemini adapter with a permitted synthetic input, verify structured output is grounded in evidence, and test key absence, timeouts, quota limits, malformed/untrusted output and blocked data. Keep free-tier data restrictions, secret hygiene, and no-paid-billing policy. No CRM operations or rule promotion depend on model success.
 
 Acceptance checks must be specific and independently reproducible. This baseline is not a claim of implementation or a copy of a private assessment rubric.

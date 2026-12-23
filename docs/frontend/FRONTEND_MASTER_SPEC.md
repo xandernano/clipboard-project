@@ -38,3 +38,6 @@ Status: draft, not an implementation-ready contract yet. This document will beco
 
 ## Pending handoff details
 For each feature, freeze requirements, roles, user journey, endpoint, typed schema, state transitions, errors, edge cases and acceptance tests. Deliver OpenAPI, fixtures, and an integration test plan before frontend implementation. This outline is not permission to invent endpoints.
+
+## Scope freeze and AI integration boundary
+The existing view inventory and confirmed Round 2 interactions define the product ceiling. Refine only these features; do not add new views or unrelated platform capabilities. The backend will integrate Gemini free-tier for advisory summaries and recommendations within the existing AI insights/proposal detail views. Frontend does not call Gemini, store keys or send source data to Google. Display advisory availability, deterministic fallback, and provenance. Missing AI output never blocks review.

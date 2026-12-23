@@ -16,3 +16,6 @@ Use small meaningful commits: docs, feat, test, fix, refactor, chore. Include li
 
 ## Documentation gate
 All work packages must follow [DOCUMENTATION_STANDARD](../DOCUMENTATION_STANDARD.md): neutral role-based language, nontechnical operating steps, technical code explanation, actual code references, safe modification instructions and reproducible checks. Never use an individual's name in project material.
+
+## Scope freeze and AI provider integration
+Do not introduce new features, dependencies, deployment services, abstractions or optimization work without a traceable existing requirement and acceptance criterion. Escalate net-new scope and document cost/trade-off; do not self-authorize expansion. Prefer the simplest safe implementation. Gemini Developer API free-tier is the one required AI provider adapter (M14/R17); keep keys backend-only and local, exclude confidential/sensitive/personal data from unpaid API inputs, test with permitted synthetic fixtures, and fall back to deterministic explanations without affecting matching or writes. No automatic model decisions, paid billing, or additional provider architecture.

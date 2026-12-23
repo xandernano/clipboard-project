@@ -11,8 +11,10 @@
 | K07 | Duplicate accounts after rerun | Stable fingerprints, remote readback and idempotency | Two-run and retry tests |
 | K08 | AI hallucination or policy drift | Advisory-only, evidence attribution, versioned benchmark/promotion | Offline AI failure and policy invariants |
 | K09 | Credentials or data leak | Local config, ignored artifacts, sanitized public fixtures | Repository scan before publish |
-| K10 | Overengineering | Ship core before enhancements; document deferred scope | Release checklist |
+| K10 | Overengineering | Freeze existing scope; core before enhancements; require explicit trade-off for new features | Release checklist |
 | K11 | Unverified claims | Report observed tests and limitations, not generated claims | Independent review |
 | K12 | Frontend/backend contract drift | Freeze OpenAPI and fixtures; contract tests | Integration suite |
+
+| K13 | Free-tier AI data disclosure or quota outage | Restrict payload to permitted non-confidential inputs, backend-only keys, bounded calls and deterministic local fallback | Synthetic Gemini integration, blocked input, missing key and quota-limit tests |
 
 All mitigations are design intentions, not verified implementation.
