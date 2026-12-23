@@ -17,7 +17,7 @@ const history=(e:WireTimelineEvent,id:string):HistoryEvent=>({id:e.id,facilityId
 export class LiveReconciliationClient implements ReconciliationClient {
   private listeners=new Set<()=>void>();
   private base:string;
-  constructor(base=import.meta.env.VITE_LOCAL_API_BASE_URL??'http://127.0.0.1:8765/api/v1',private request:typeof fetch=fetch){
+  constructor(base=import.meta.env.VITE_LOCAL_API_BASE_URL??'http://127.0.0.1:8765/api/v1',private request:typeof fetch=fetch.bind(globalThis)){
     const url=new URL(base);if(!['127.0.0.1','localhost'].includes(url.hostname)||url.protocol!=='http:'||url.username||url.password||url.search||url.hash||url.pathname.replace(/\/$/,'')!='/api/v1')throw new Error('Use the local application service.');
     this.base=url.toString().replace(/\/$/,'');
   }

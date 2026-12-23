@@ -8,6 +8,10 @@ describe('production client safety',()=>{
    await expect(c.facilities()).rejects.toThrow('Could not reach');
    await expect(c.decide({proposalId:'test',revision:1,decision:'approved'})).rejects.toThrow('Could not reach');
  });
+ it('binds native browser fetch to its global receiver',async()=>{
+   vi.stubGlobal('fetch',function(this:unknown){if(this!==globalThis)throw new Error('Illegal invocation');return Promise.resolve(new Response(JSON.stringify({data:[],pagination:{page:1,page_size:100,total:0}}),{status:200}))});
+   try { expect((await new LiveReconciliationClient().proposals()).data).toEqual([]); } finally { vi.unstubAllGlobals(); }
+ });
  it('rejects remote destinations',()=>expect(()=>new LiveReconciliationClient('https://example.test/api/v1')).toThrow('local'));
  it('reads only returned records and refuses stale approval',async()=>{
    const req=vi.fn(async()=>new Response(JSON.stringify({revision_number:2,revision_id:'r2'}),{status:200})) as unknown as typeof fetch;
