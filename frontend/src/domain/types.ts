@@ -1,6 +1,6 @@
 // These types describe screen models after transport conversion. Generated backend wire types live in data/wire.ts.
 
-/* UI TYPES. These describe what the application displays. They are not the backend wire contract.
+/* PROVISIONAL TYPES. These describe what the prototype displays. They are not a backend contract.
    Replace them with types generated from the frozen OpenAPI document when it exists (see docs/INTEGRATION.md). */
 
 export type Classification = 'unchanged' | 'correction' | 'create' | 'duplicate' | 'absent' | 'uncertain' | 'protected_transition';
@@ -45,12 +45,20 @@ export interface ExecutionStep { id: string; kind: 'check' | 'write' | 'readback
 export interface Execution { state: ExecutionState; steps: ExecutionStep[]; verifiedAt?: Instant; verifiedRecordId?: string; message?: string; correlationId?: string }
 
 export interface Decision { state: DecisionState; revision: number; byRole?: string; at?: Instant; rationale?: string }
-export interface Advisory { state: 'ready' | 'unavailable'; summary?: string; suggestion?: string; evidence?: { label: string; reference: string }[] }
+export interface Advisory { state: 'ready' | 'unavailable'; summary?: string; suggestion?: string; findings?: { kind: string; message: string; uncertain: boolean }[]; evidence?: { kind?: string; label: string; reference: string }[] }
 
 export interface RefreshedRevision { revision: number; observedAt: Instant; whatChanged: Change[] }
 
+export type ManualAction = 'update' | 'create' | 'transition';
+export type ManualField = 'name' | 'address' | 'city' | 'state' | 'postal_code' | 'care_offerings' | 'parent_id' | 'status' | 'note' | 'successor_id' | 'duplicate_id';
+export type ManualFields = Record<ManualField, string>;
+export interface ManualAccount { id: string; name: string; parentId: string; parentName: string; isParent: boolean; protectedHistory: boolean; fields: ManualFields }
+export interface ManualEdit { action: ManualAction; accountId: string; fields: ManualFields; accounts: ManualAccount[]; statuses: string[] }
+
 // A proposal includes the revision, evidence, policy result, suggested operations, decision and execution. Keep those distinct.
 export interface Proposal {
+  manualEdit?: ManualEdit;
+  previousApprovals?: { decisionId: string; revisionId: string; revision: number; at: string; rationale: string | null; execution: string }[];
   id: string; revision: number; revisionId?: string; editableFields?: string[]; facilityId: string; facilityName: string; place: string; operatorId: string; runId: string;
   classification: Exclude<Classification, 'unchanged'>; severity: Severity;
   /** Weighted signal score, 0 to 100. A ranking aid, not a probability. */

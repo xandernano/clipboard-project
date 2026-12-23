@@ -86,7 +86,7 @@ def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
     if previous:
         rid=previous[0]
         while True:
-            revised=conn.execute("SELECT v.id FROM proposal_revisions v JOIN audit_events a ON a.proposal_revision_id=v.id WHERE v.predecessor_id=? AND a.event_type='proposal_revised' ORDER BY v.revision_number DESC LIMIT 1",(rid,)).fetchone()
+            revised=conn.execute("SELECT v.id FROM proposal_revisions v JOIN audit_events a ON a.proposal_revision_id=v.id WHERE v.predecessor_id=? AND a.event_type IN ('proposal_revised','proposal_reverted') ORDER BY v.revision_number DESC LIMIT 1",(rid,)).fetchone()
             if not revised: return rid
             rid=revised[0]
     conn.execute('INSERT OR IGNORE INTO proposals VALUES (?,?,?,?)',(pid,op,fid,ts))
@@ -101,7 +101,7 @@ def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
     data={'source_record':fields(loc) if loc else None,'evidence':evidence,'candidates':candidate_details(ranked,loc),'accounts':[canonical_account(a) for a in {a.id:a for a in [*accounts,*(c.account for c in ranked[:8])]}.values()]}
     direct=plan.classification in ('correction','reparent','protected_transition','create') and bool(loc) and plan.eligibility=='eligible'
     conf={'identity':confidence,'ownership':1.0 if direct else None,'change':1.0 if plan.operations and plan.eligibility=='eligible' and plan.classification!='absence' else None,
-          'explanation':plan.reason+' Ownership/change indicators describe directly observed evidence, not statistical probabilities; absence alone is uncertain.'}
+          'explanation':plan.reason+' This is based on what the website and the CRM show today.'}
     conn.execute('INSERT INTO proposal_revisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         (rid,pid,prior['id'] if prior else None,run,rule,rev,fingerprint,plan.classification,plan.eligibility,js(conf),js(data),js(plan.operations),js(expected),plan.reason,ts))
     audit(conn,'proposal_created',op,run,{'classification':plan.classification},rid)
@@ -143,7 +143,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             # A sudden large source count drop is a possible scrape failure, not evidence to retire many facilities.
             if prev_metrics.get('locations',0) and len(source.locations)<.8*prev_metrics['locations']:
                 errors.append('Website location count dropped by more than 20%.')
-            checks=[{'label':'Website coverage','ok':source.complete and not errors,'detail':f'{len(source.locations)} locations; {len(errors)} coverage errors'}]
+            checks=[{'label':'Website coverage','ok':source.complete and not errors,'detail':f'{len(source.locations)} locations. {len(errors)} coverage errors'}]
             if prev_metrics.get('locations'):
                 change=(len(source.locations)-prev_metrics['locations'])/prev_metrics['locations']
                 checks.append({'label':'Location count change','ok':change>=-.05,'detail':f'{change:+.1%} versus last complete run'})
@@ -223,12 +223,12 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                     rev=persist_proposal(conn,rid,operator_id,rule['id'],fid,p,None,[a],[],None)
                     active.append(rev);counts[p.classification]=counts.get(p.classification,0)+1
             if facility_id and not scope_seen:
-                errors.append('Target not observed; no absence change generated.');complete=False
+                errors.append('This facility was not seen, so no missing-listing change was proposed.');complete=False
             if prev_metrics.get('locations') and not facility_id:
                 old_orphan=prev_metrics.get('classification_counts',{}).get('absence',0)
                 checks.append({'label':'Absence count change','ok':counts.get('absence',0)<=old_orphan+max(1,round(.05*len(source.locations))),
                                'detail':f"{counts.get('absence',0)} proposed versus {old_orphan} previously"})
-            checks.append({'label':'Proposal coverage','ok':complete,'detail':f'{len(active)} current revisions; no writes performed'})
+            checks.append({'label':'Proposal coverage','ok':complete,'detail':f'{len(active)} proposals are ready for review. Nothing was sent to the CRM.'})
             # Store a compact run summary and reference the current revisions. Count pending by checking saved reviewer decisions.
             metrics={'health_checks':checks,'locations':len(source.locations),'accounts':len(accounts),'pages':source.pages,'matched':matched,
                      'classification_counts':counts,'active_revision_ids':active,'pending_count':sum(not conn.execute('SELECT 1 FROM decisions WHERE revision_id=?',(x,)).fetchone() for x in active)}
@@ -240,7 +240,16 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             # Roll back incomplete local work and record a failed run without activating unverified changes.
             if conn.in_transaction: conn.rollback()
             conn.execute("UPDATE runs SET status='failed',coverage_state='failed',finished_at=?,errors_json=? WHERE id=?",
-                         (now(),js([{'code':'run_failed','message':'Ingestion or validation failed; no proposals activated.'}]),rid))
+                         (now(),js([{'code':'run_failed','message':'The run could not finish, so no new proposals were added.'}]),rid))
+            record_run_insights(conn,settings,rid)
             raise
+        record_run_insights(conn,settings,rid)
         return rid
     finally: conn.close()
+
+def record_run_insights(conn,settings,rid):
+    """Ask Gemini once for this run and keep the result in SQLite."""
+    if not getattr(settings,'gemini_configured',False): return
+    from .advice import analyze
+    try: analyze(conn,settings,run_id=rid)
+    except Exception: pass

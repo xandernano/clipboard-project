@@ -4,7 +4,7 @@ import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useState } from 'react';
 import { useClient, useRead } from '../data/hooks';
-import { CLASS, CLASS_ORDER, day, plural, stamp } from '../domain/labels';
+import { CLASS, CLASS_ORDER, day, plural, runLabel, stamp } from '../domain/labels';
 import type { Classification, Facility } from '../domain/types';
 import { Back, Blank, ClassTag, Icon3D, IconWell, Missing, PageHead, SearchField, Select } from '../ui/kit';
 import { ReadView } from '../ui/ReadView';
@@ -44,4 +44,16 @@ function Detail({ f }: { f: Facility }) {
 }
 
 // Run a targeted read-only reconciliation after investigating a facility; changes still enter the review queue.
-function TargetRun({id}:{id:string}){const client=useClient(),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');if(!client.revise)return null;return <section className="glass card"><h2>Refresh this facility</h2><p className="dim">Read the source and CRM, and limit proposals to this facility.</p><button className="btn ring" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await client.startRun(id);setMsg('Run completed: '+r.id)}catch(e){setMsg(String(e))}finally{setBusy(false)}}}>Start targeted run</button>{msg&&<p role="status">{msg}</p>}</section>}
+function TargetRun({id}:{id:string}){
+  const client=useClient(),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[failed,setFailed]=useState(false);
+  if(!client.revise)return null;
+  return <section className="glass card refresh-facility">
+    <IconWell name="radar" size={56} />
+    <div className="refresh-copy">
+      <h2>Refresh this facility</h2>
+      <p className="dim">Check the website and the CRM again for this facility only. Nothing is sent to the CRM.</p>
+      {msg && <p className={`small refresh-msg${failed ? ' bad' : ''}`} role="status">{msg}</p>}
+    </div>
+    <button className="btn ring primary" disabled={busy} onClick={async()=>{setBusy(true);setFailed(false);try{const r=await client.startRun(id);setMsg('Run completed. '+runLabel(r.id))}catch(e){setFailed(true);setMsg(e instanceof Error ? e.message : String(e))}finally{setBusy(false)}}}>{busy ? 'Refreshing…' : 'Refresh this facility'}</button>
+  </section>;
+}

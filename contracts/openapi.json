@@ -2218,6 +2218,16 @@
           }
         }
       }
+    },
+    "/api/v1/proposals/{proposal_id}/revert": {
+      "post": {
+        "summary": "Revert an approved proposal",
+        "responses": {
+          "201": {
+            "description": "Reopened proposal"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3245,6 +3255,32 @@
                 "type": "null"
               }
             ]
+          },
+          "manual_edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviousApproval"
+            }
           }
         },
         "required": [
@@ -3318,13 +3354,20 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "manual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualRevision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "expected_revision_id",
-          "field_edits",
-          "rationale",
-          "evidence_ids"
+          "expected_revision_id"
         ],
         "additionalProperties": false
       },
@@ -4197,7 +4240,14 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Facility"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Facility"
+                },
+                {
+                  "$ref": "#/components/schemas/FacilityDetail"
+                }
+              ]
             }
           },
           "pagination": {
@@ -4246,6 +4296,12 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            }
           }
         },
         "required": [
@@ -4284,7 +4340,14 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Proposal"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Proposal"
+                },
+                {
+                  "$ref": "#/components/schemas/ProposalDetail"
+                }
+              ]
             }
           },
           "pagination": {
@@ -4334,6 +4397,204 @@
           "pagination"
         ],
         "additionalProperties": false
+      },
+      "ManualFields": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "postal_code": {
+            "type": "string"
+          },
+          "care_offerings": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "successor_id": {
+            "type": "string"
+          },
+          "duplicate_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "city",
+          "state",
+          "postal_code",
+          "care_offerings",
+          "parent_id",
+          "status",
+          "note",
+          "successor_id",
+          "duplicate_id"
+        ]
+      },
+      "ManualAccount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "string"
+          },
+          "parent_name": {
+            "type": "string"
+          },
+          "is_parent": {
+            "type": "boolean"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/ManualFields"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parent_id",
+          "parent_name",
+          "is_parent",
+          "protected",
+          "fields"
+        ]
+      },
+      "ManualEdit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update",
+              "create",
+              "transition"
+            ]
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/ManualFields"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualAccount"
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "account_id",
+          "fields",
+          "accounts",
+          "statuses"
+        ]
+      },
+      "ManualRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update",
+              "create",
+              "transition"
+            ]
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "action",
+          "fields"
+        ]
+      },
+      "PreviousApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision_id": {
+            "type": "string"
+          },
+          "revision_id": {
+            "type": "string"
+          },
+          "revision_number": {
+            "type": "integer"
+          },
+          "decided_at": {
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execution_state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "revision_id",
+          "revision_number",
+          "decided_at",
+          "rationale",
+          "execution_state"
+        ]
       }
     }
   }

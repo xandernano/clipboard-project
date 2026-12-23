@@ -11,11 +11,11 @@
 @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 :root {
-  --accent-primary: #faf98d; --accent-secondary: #ba3e53;
+  --accent-primary: #faf98d; --accent-secondary: #D93A3A; --on-accent: #1F1F1F;
   --mint: var(--accent-primary); --mint-core: var(--accent-primary); --verdigris: #b59b61; --copper: var(--accent-secondary);
-  --yellow: #FFE27A; --violet: #C59BFF; --pink: #FF9EC7; --peri: #9DB4FF; --peach: #e99aa8;
-  --patina: conic-gradient(from var(--spin), var(--copper), #db7588 12%, #842a41 24%, #b59b61 38%, #e0d978 50%, var(--mint-core) 60%, #e0d978 70%, #b59b61 80%, #9e2c49 91%, var(--copper));
-  --patina-line: linear-gradient(90deg, var(--copper), #db7588 22%, var(--verdigris) 58%, var(--mint-core));
+  --yellow: #E0A23A; --violet: #7C6CF0; --pink: #D96A8C; --peri: #5B8DEF; --peach: #E08A6A;
+  --patina: linear-gradient(var(--accent-primary), var(--accent-primary));
+  --patina-line: linear-gradient(var(--accent-primary), var(--accent-primary));
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --display: 'Besley Variable', Besley, ui-serif, Georgia, serif;
   --ui: 'Spline Sans Variable', 'Spline Sans', system-ui, sans-serif;
@@ -29,10 +29,11 @@
   --glass-top: rgba(255, 255, 255, .125); --glass-bot: rgba(255, 255, 255, .04); --glass-line: rgba(255, 255, 255, .13); --glass-hi: rgba(255, 255, 255, .28);
   --drop: 0 24px 44px -26px rgba(0, 0, 0, .8); --glaze: radial-gradient(90% 180px at 20% -20px, rgba(255, 255, 255, .13), transparent 70%);
   --track: rgba(255, 255, 255, .10); --hover: rgba(255, 255, 255, .07); --rule: rgba(255, 255, 255, .10);
-  --mint-t: var(--accent-primary); --copper-t: #f2a1ae; --mint-w: rgba(250, 249, 141, .13); --copper-w: rgba(186, 62, 83, .19);
-  --warn-t: #FFE27A; --warn-w: rgba(255, 226, 122, .12); --bad-t: #FF9C9C; --bad-w: rgba(255, 120, 120, .14); --bad: #FF8080;
-  --c-correction: #FFE27A; --c-duplicate: #C59BFF; --c-create: var(--accent-primary); --c-uncertain: #9DB4FF; --c-absent: #FF9EC7; --c-transition: #df8196;
-  --au: #b59b61; --aurora-o: .5; --grain-o: .10; --grain-m: overlay; --sheet: rgba(38, 40, 39, .94);
+  --accent-primary: #faf98d; --accent-secondary: #E5484D; --on-accent: #1F1F1F;
+  --mint-t: var(--accent-primary); --copper-t: #FF8F8F; --mint-w: rgba(250, 249, 141, .13); --copper-w: rgba(229, 72, 77, .18);
+  --warn-t: #F0C36A; --warn-w: rgba(240, 180, 70, .14); --bad-t: #FF9C9C; --bad-w: rgba(229, 72, 77, .16); --bad: #E5484D;
+  --c-correction: #E3A23A; --c-duplicate: #8B7CF6; --c-create: #2BB39A; --c-uncertain: #5B8DEF; --c-absent: #E07A9A; --c-transition: #E07A4F;
+  --au: #b59b61; --aurora-o: .42; --grain-o: .06; --grain-m: overlay; --sheet: rgba(38, 40, 39, .94);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -40,10 +41,11 @@
   --glass-top: rgba(255, 255, 255, .86); --glass-bot: rgba(255, 255, 255, .56); --glass-line: rgba(255, 255, 255, .95); --glass-hi: #fff;
   --drop: 0 22px 40px -26px rgba(90, 39, 53, .42), 0 2px 6px -2px rgba(90, 39, 53, .10); --glaze: radial-gradient(90% 180px at 20% -20px, rgba(255, 255, 255, .9), transparent 70%);
   --track: rgba(31, 31, 31, .09); --hover: rgba(31, 31, 31, .05); --rule: rgba(31, 31, 31, .10);
-  --mint-t: #66610d; --copper-t: #90283e; --mint-w: rgba(250, 249, 141, .32); --copper-w: rgba(186, 62, 83, .13);
-  --warn-t: #7A5A00; --warn-w: rgba(255, 214, 80, .30); --bad-t: #B3263C; --bad-w: rgba(230, 80, 90, .13); --bad: #D8485A;
-  --c-correction: #E3B21E; --c-duplicate: #A46FEF; --c-create: #817c22; --c-uncertain: #6F8CF0; --c-absent: #EE6DA4; --c-transition: #a32f4b;
-  --au: #e3dc82; --aurora-o: .55; --grain-o: .06; --grain-m: multiply; --sheet: rgba(250, 251, 253, .96);
+  --accent-primary: #faf98d; --accent-secondary: #D23B3B; --on-accent: #1F1F1F;
+  --mint-t: #66610d; --copper-t: #C42B2B; --mint-w: rgba(250, 249, 141, .32); --copper-w: rgba(210, 59, 59, .12);
+  --warn-t: #8A5A00; --warn-w: rgba(227, 162, 58, .18); --bad-t: #B42318; --bad-w: rgba(210, 59, 59, .12); --bad: #D23B3B;
+  --c-correction: #E0A23A; --c-duplicate: #7A68E8; --c-create: #1F9E86; --c-uncertain: #3D6FE0; --c-absent: #D45D84; --c-transition: #D4693A;
+  --au: #e3dc82; --aurora-o: .42; --grain-o: .04; --grain-m: multiply; --sheet: rgba(250, 251, 253, .96);
 }
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
@@ -61,7 +63,7 @@ code, .id { font: 450 .88em/1.4 var(--mono); letter-spacing: -.01em; overflow-wr
 
 /* ground */
 .aurora { position: fixed; inset: -34vh -10vw auto; height: 78vh; pointer-events: none; opacity: var(--aurora-o); filter: blur(60px); z-index: -2;
-  background: radial-gradient(30% 46% at 16% 52%, var(--accent-secondary), transparent 72%), radial-gradient(26% 40% at 38% 40%, #e99aa8, transparent 72%), radial-gradient(34% 50% at 62% 48%, var(--au), transparent 72%), radial-gradient(28% 44% at 86% 46%, var(--accent-primary), transparent 72%); }
+  background: radial-gradient(30% 46% at 16% 52%, var(--accent-secondary), transparent 72%), radial-gradient(26% 40% at 38% 40%, rgba(210, 59, 59, .35), transparent 72%), radial-gradient(34% 50% at 62% 48%, var(--au), transparent 72%), radial-gradient(28% 44% at 86% 46%, var(--accent-primary), transparent 72%); }
 .grain { position: fixed; inset: 0; background: var(--grain); background-size: 180px; opacity: var(--grain-o); mix-blend-mode: var(--grain-m); pointer-events: none; z-index: 60; }
 
 /* glass. Blur is used only where content scrolls underneath; the aurora behind cards is already soft. */
@@ -71,9 +73,9 @@ code, .id { font: 450 .88em/1.4 var(--mono); letter-spacing: -.01em; overflow-wr
 
 /* THE RING RULE: 3px turning patina outline, 3px gap in the ground color, then the core (lemon yellow when primary). */
 .ring { position: relative; isolation: isolate; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .10), transparent 55%), var(--plain); box-shadow: inset 0 0 0 3px var(--plain); }
-.ring.primary { background: linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 58%), var(--mint-core); color: #1F1F1F; }
-.ring::after { content: ''; position: absolute; inset: -3px; padding: 3px; border-radius: inherit; pointer-events: none; background: var(--patina); animation: spin 5s linear infinite;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); filter: drop-shadow(0 0 4px rgba(186, 62, 83, .35)) drop-shadow(0 0 5px rgba(250, 249, 141, .30)); }
+.ring.primary { background: var(--mint-core); color: var(--on-accent); }
+.ring::after { content: ''; position: absolute; inset: -3px; padding: 3px; border-radius: inherit; pointer-events: none; background: var(--patina);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 @keyframes spin { to { --spin: 360deg; } }
 
 /* controls */
@@ -88,7 +90,7 @@ code, .id { font: 450 .88em/1.4 var(--mono); letter-spacing: -.01em; overflow-wr
 .link:hover { color: var(--mint-t); }
 .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; font-weight: 560; font-size: 14px; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s; }
-.seg button[aria-pressed='true'], .seg button[aria-selected='true'] { background: linear-gradient(180deg, rgba(255, 255, 255, .5), transparent 60%), var(--mint-core); color: #1F1F1F; box-shadow: 0 6px 16px -8px rgba(250, 249, 141, .9); }
+.seg button[aria-pressed='true'], .seg button[aria-selected='true'] { background: var(--mint-core); color: var(--on-accent); box-shadow: 0 6px 16px -8px rgba(250, 249, 141, .9); }
 .field { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border-radius: var(--r-ctl); background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-line); }
 .field:focus-within { outline: 3px solid var(--mint-t); outline-offset: 2px; } .field input, .field select { flex: 1; background: none; border: 0; outline: 0; min-height: 42px; font-size: 15px; width: 100%; } .field select { appearance: none; cursor: pointer; padding-right: 4px; text-overflow: ellipsis; }
 .field select option { background: var(--raise); color: var(--ink); } .field .lab { color: var(--ink-3); font-size: 14px; white-space: nowrap; flex: none; } .field input::placeholder { color: var(--ink-3); }

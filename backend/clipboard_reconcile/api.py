@@ -1,4 +1,4 @@
-"""Local application API. Normal reads use persisted observations; CRM writes off by default."""
+"""Local application API. Normal reads use persisted observations. Approved changes write to the CRM by default."""
 from contextlib import asynccontextmanager
 import os
 from typing import Literal,Any
@@ -12,7 +12,7 @@ from .database import connect_database,initialize_database
 from .settings import Settings
 from .reconciliation import seed,run_reconciliation,loads,js,now,uid,audit
 from .queries import (page,run_view,operator_view,facility_view,facility_detail,timeline,list_proposals,get_proposal,audit_view,error)
-from .review import decide,revise,ReviewError
+from .review import decide,revise,revise_manual,revert_approval,ReviewError
 from .execution import execute,RemoteWriter,ExecutionError
 
 
@@ -32,12 +32,20 @@ class BulkRequest(Strict):
 class Edit(Strict):
     field:str
     value:Any
+class RevertRequest(Strict):
+    expected_revision_id:str
+    rationale:str|None=None
+class ManualEdit(Strict):
+    action:Literal['update','create','transition']
+    account_id:str|None=None
+    fields:dict[str,Any]
 class RevisionRequest(Strict):
     expected_revision_id:str
     alternative_account_id:str|None=None
-    field_edits:list[Edit]
-    rationale:str=Field(min_length=1)
-    evidence_ids:list[str]
+    field_edits:list[Edit]=Field(default_factory=list)
+    rationale:str=''
+    evidence_ids:list[str]=Field(default_factory=list)
+    manual:ManualEdit|None=None
 class OperatorUpdate(Strict):
     expected_version:int
     config:dict
@@ -60,7 +68,12 @@ def create_app(settings:Settings|None=None)->FastAPI:
             c=connect_database(config)
             try:seed(c,os.environ['OPERATOR_NAME'],os.environ['OPERATOR_SOURCE_URL'])
             finally:c.close()
-        yield
+        from .scheduler import start_scheduler, stop_scheduler
+        start_scheduler(config)
+        try:
+            yield
+        finally:
+            stop_scheduler()
     app=FastAPI(title='Ownership Reconciliation',version='0.2.0',lifespan=lifespan)
     origins=['http://127.0.0.1:5173','http://localhost:5173']
     app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH'],allow_headers=['Content-Type'])
@@ -121,7 +134,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
             raise HTTPException(422,'Valid HTTPS origin required.')
         if set(body.config)!={'source_url'}:raise HTTPException(422,'Unsupported adapter configuration.')
         updated=c.execute('UPDATE operators SET config_json=?,config_version=config_version+1,enabled=?,updated_at=? WHERE id=? AND config_version=?',(js(body.config),r['enabled'] if body.enabled is None else int(body.enabled),now(),operator_id,body.expected_version))
-        if updated.rowcount!=1:raise HTTPException(409,'Operator settings changed; reload.')
+        if updated.rowcount!=1:raise HTTPException(409,'The operator settings changed. Reload the page and try again.')
         audit(c,'operator_updated',operator_id,None,{'config_version':body.expected_version+1})
         return operator_view(c.execute('SELECT * FROM operators WHERE id=?',(operator_id,)).fetchone())
     @app.get('/api/v1/runs')
@@ -137,18 +150,25 @@ def create_app(settings:Settings|None=None)->FastAPI:
         except Exception:raise HTTPException(409,'Run failed or could not start. Check run history and configuration.') from None
         return run_view(c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone())
     @app.get('/api/v1/facilities')
-    def facilities(operator_id:str|None=None,q:str|None=None,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
+    def facilities(operator_id:str|None=None,q:str|None=None,include:str|None=None,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
         rows=[facility_view(r) for r in c.execute('SELECT * FROM facilities ORDER BY updated_at DESC') if not operator_id or r['operator_id']==operator_id]
-        return page([r for r in rows if not q or q.casefold() in js(r['fields']).casefold()],page_num,page_size)
+        rows=[r for r in rows if not q or q.casefold() in js(r['fields']).casefold()]
+        if include=='detail':
+            listed=list_proposals(c,operator_id)
+            details=[]
+            for r in rows:
+                detail=facility_detail(c,r['id'],proposals=listed)
+                details.append({**detail,'timeline':timeline(c,r['id'])})
+            rows=details
+        return page(rows,page_num,page_size)
     @app.get('/api/v1/facilities/{facility_id}')
     def get_facility(facility_id:str,c=Depends(db)):return not_found(facility_detail(c,facility_id))
     @app.get('/api/v1/facilities/{facility_id}/timeline')
     def get_timeline(facility_id:str,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
         not_found(facility_detail(c,facility_id));return page(timeline(c,facility_id),page_num,page_size)
     @app.get('/api/v1/proposals')
-    # Filter on saved proposal and decision state. Scores affect review order, not authority to write.
-    def proposals(operator_id:str|None=None,run_id:str|None=None,classification:str|None=None,decision_state:str|None=None,execution_state:str|None=None,q:str|None=None,sort:str|None=None,confidence_tier:str|None=None,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
-        rows=list_proposals(c,operator_id)
+    def proposals(operator_id:str|None=None,run_id:str|None=None,classification:str|None=None,decision_state:str|None=None,execution_state:str|None=None,q:str|None=None,sort:str|None=None,confidence_tier:str|None=None,include:str|None=None,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
+        rows=list_proposals(c,operator_id,detail=include=='detail')
         filters={'run_id':run_id,'classification':classification,'decision_state':decision_state,'execution_state':execution_state}
         rows=[r for r in rows if all(not v or r[k]==v for k,v in filters.items())]
         if q:rows=[r for r in rows if q.casefold() in js(get_proposal(c,r['id'],r['revision_id'])).casefold()]
@@ -163,8 +183,23 @@ def create_app(settings:Settings|None=None)->FastAPI:
     @app.post('/api/v1/proposals/{proposal_id}/revisions',status_code=201)
     # Manual changes create a new revision and must be reviewed again.
     def revision(proposal_id:str,body:RevisionRequest,c=Depends(db)):
-        try:return revise(c,proposal_id,body.expected_revision_id,body.alternative_account_id,[x.model_dump() for x in body.field_edits],body.rationale,body.evidence_ids)
+        try:
+            if body.manual is not None:return revise_manual(c,proposal_id,body.expected_revision_id,body.manual.model_dump(),body.rationale)
+            return revise(c,proposal_id,body.expected_revision_id,body.alternative_account_id,[x.model_dump() for x in body.field_edits],body.rationale,body.evidence_ids)
         except ReviewError as e:conflict(e)
+    @app.post('/api/v1/proposals/{proposal_id}/revert',status_code=201)
+    def revert(proposal_id:str,body:RevertRequest,c=Depends(db)):
+        writer=None
+        try:
+            decision=c.execute('SELECT d.decision FROM decisions d WHERE d.revision_id=?',(body.expected_revision_id,)).fetchone()
+            written=c.execute("SELECT 1 FROM execution_steps s JOIN decisions d ON d.id=s.decision_id WHERE d.revision_id=? AND s.status IN ('verified','remote_recorded','unknown','intent_recorded')",(body.expected_revision_id,)).fetchone()
+            if decision and decision['decision']=='approve' and written:
+                try:writer=RemoteWriter(config)
+                except ExecutionError as e:conflict(e)
+            try:return revert_approval(c,proposal_id,body.expected_revision_id,writer,body.rationale)
+            except ReviewError as e:conflict(e)
+        finally:
+            if writer:writer.close()
     # One shared handler for individual and bulk decisions. Only eligible, explicitly approved revisions reach execution.
     def make_decision(c,body):
         writer=None

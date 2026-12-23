@@ -1,10 +1,11 @@
 """Gemini-only advisory service. No tools, CRM credentials, raw records or decision authority."""
-import json,re
+import json,re,threading
 import httpx
 from .reconciliation import uid,now,js,loads,digest
 
 # A prompt version participates in the cache key. Change it when the advisory instructions or output contract change.
-PROMPT_VERSION='evidence-v3'
+PROMPT_VERSION='evidence-v5'
+_analyze_lock=threading.Lock()
 KINDS={'evidence','conflict','alternative','risk','question','pattern'}
 RECOMMENDATIONS={'approve','reject','investigate','consider_alternative'}
 CLASSIFICATIONS={'correction','reparent','create','duplicate','absence','protected_transition','ambiguous'}
@@ -24,6 +25,66 @@ def response_json(response):
         raise ValueError('Incomplete provider response.')
     parts=candidate['content']['parts']
     return json.loads(''.join(p.get('text','') for p in parts if not p.get('thought')))
+
+FIELD_LABELS={'name':'name','address':'address','city':'city','state':'state','postal_code':'ZIP code','care_offerings':'care offered','parent_id':'parent company','status':'status','note':'note','successor_id':'successor account','duplicate_id':'duplicate of'}
+ACTION_LABELS={
+    'correction':'Update the existing CRM account so its details match the website listing.',
+    'reparent':'Move the existing CRM account under this operator.',
+    'create':'Create a new CRM account for this website listing.',
+    'duplicate':'Mark the extra CRM account as a duplicate of the account that should be kept.',
+    'absence':'Mark a CRM account that is no longer on the website for review.',
+    'protected_transition':'Keep the old CRM account and open a new account under this operator.',
+    'ambiguous':'Choose which CRM account this website listing belongs to.',
+}
+
+def _plain_value(value, names):
+    if value is None or value=='':return 'empty'
+    if value=='$created_account_id':return 'the new account'
+    if isinstance(value,(list,tuple)):return ', '.join(str(x) for x in value) or 'empty'
+    if isinstance(value,str) and value in names:return names[value]
+    return str(value)
+
+def proposal_evidence(row, ev):
+    accounts={a['id']:a for a in ev.get('accounts') or []}
+    names={a['id']:a.get('name') or a['id'] for a in accounts.values()}
+    for a in accounts.values():
+        if a.get('parent_id') and a.get('parent_name'):
+            names.setdefault(a['parent_id'], a['parent_name'])
+    source=ev.get('source_record') or {}
+    ops=loads(row['operation_json'])
+    prior=loads(row['preconditions_json'])
+    proposed=[]
+    for op in ops:
+        target=accounts.get(op.get('account_id')) or prior.get(op.get('account_id')) or {}
+        changes=[]
+        for field, after in op.get('fields', {}).items():
+            before=target.get(field)
+            changes.append({'field':FIELD_LABELS.get(field, field.replace('_',' ')), 'crm_now':_plain_value(before, names), 'proposed':_plain_value(after, names)})
+        proposed.append({'action':'create a new account' if op.get('kind')=='create' else 'update '+ (target.get('name') or 'the CRM account'), 'changes':changes})
+    candidates=[]
+    for x in ev.get('candidates') or []:
+        acct=accounts.get(x.get('account_id')) or {}
+        signals=[]
+        for s in x.get('signals') or []:
+            signals.append({'field':FIELD_LABELS.get(s.get('field'), str(s.get('field','')).replace('_',' ')), 'website':_plain_value(s.get('source_value'), names), 'crm':_plain_value(s.get('account_value'), names), 'result':s.get('state')})
+        candidates.append({'id':'candidate-'+str(x['rank']), 'account':acct.get('name') or x.get('account_id'), 'score':x.get('identity_score'), 'conflict_count':len(x.get('conflicts') or []),
+                           'crm':{'name':acct.get('name'), 'address':acct.get('address'), 'city':acct.get('city'), 'state':acct.get('state'), 'postal_code':acct.get('postal_code'), 'parent':acct.get('parent_name') or names.get(acct.get('parent_id'), acct.get('parent_id')), 'status':acct.get('status')},
+                           'comparisons':signals, 'conflicts':[str(c) for c in (x.get('conflicts') or [])]})
+    billing=[]
+    for a in accounts.values():
+        if a['id'] in prior or any(op.get('account_id')==a['id'] for op in ops):
+            billing.append({'account':a.get('name'), 'parent':a.get('parent_name') or names.get(a.get('parent_id'), a.get('parent_id')), 'status':a.get('status'), 'lifetime_revenue':a.get('lifetime_revenue'), 'outstanding_receivables':a.get('outstanding_ar')})
+    website=None
+    if source:
+        website={'name':source.get('name'), 'address':source.get('address'), 'city':source.get('city'), 'state':source.get('state'), 'postal_code':source.get('postal_code'), 'care_offered':_plain_value(source.get('care_offerings'), names)}
+    return {'classification':row['classification'],'eligibility':row['eligibility'],'confidence':loads(row['confidence_json']).get('identity'),
+            'proposed_fix':ACTION_LABELS.get(row['classification'], row['classification']),
+            'reason':row['rationale'],
+            'website_listing':website,
+            'proposed_changes':proposed,
+            'billing':billing,
+            'signals':candidates,
+            'evidence_ids':['policy','source','crm'] if source else ['policy','crm']}
 
 def safe_data(data):
     # This is a closed schema, not a filter over arbitrary source text.
@@ -69,15 +130,16 @@ def ping(settings, transport=None):
 
 # Exactly one subject is allowed. Advice is tied to that proposal revision or run, never to a mutable global context.
 def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
+    with _analyze_lock:
+        return _analyze(conn,settings,revision_id,run_id,transport)
+
+def _analyze(conn,settings,revision_id=None,run_id=None,transport=None):
     if bool(revision_id)==bool(run_id):raise ValueError('Select exactly one revision or run.')
     if revision_id:
         r=conn.execute('SELECT * FROM proposal_revisions WHERE id=?',(revision_id,)).fetchone()
         if not r:raise ValueError('Revision not found.')
         ev=loads(r['evidence_json'])
-        # Only abstract labels and scores; no names, addresses, IDs, notes or amounts.
-        data={'classification':r['classification'],'eligibility':r['eligibility'],'confidence':loads(r['confidence_json'])['identity'],
-              'signals':[{k:v for k,v in {'id':'candidate-'+str(x['rank']),'score':x['identity_score'],'conflict_count':len(x['conflicts'])}.items()} for x in ev['candidates']],
-              'evidence_ids':['policy','source','crm'] if ev['source_record'] else ['policy','crm']}
+        data=proposal_evidence(r, ev)
     else:
         r=conn.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone()
         if not r:raise ValueError('Run not found.')
@@ -100,7 +162,9 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
     if not safe_data(data):
         status='blocked'
     elif settings.gemini_configured and re.fullmatch(r'gemini-[a-z0-9.-]+',model):
-        instruction='Analyze only the supplied evidence signals. Explain conflict, risk, alternatives and questions. If learning_metrics appears, discuss regression comparison and limitations; reviewer outcomes are not ground truth and synthetic metrics are not real-world accuracy. Never make an approval, change, or execute an action. Return at most six concise findings (each message under 300 characters). Return JSON with findings [{kind,message,evidence_ids,uncertain}] and recommendation (approve,reject,investigate,consider_alternative,or null). All findings must reference provided IDs. No invented facts.'
+        instruction='You are helping a reviewer decide whether a proposed CRM fix is the right correction. Use only the supplied evidence. Name the website listing and the CRM accounts. State the proposed fix in plain words, including the exact fields that would change and the values before and after. Say whether the website listing and the chosen CRM account are the same facility, and which field differences support that. Mention another account only if it is a real alternative, and say why it is better or worse. Say what the reviewer should check before approving. Do not use semicolons. Do not mention internal labels such as candidate-1, confidence scores, conflict counts, or decimals. Do not say the reviewer should manually verify everything. Never approve, change, or carry out an action. Return at most four short findings, each message under 280 characters. Return JSON with findings [{kind,message,evidence_ids,uncertain}] and recommendation (approve,reject,investigate,consider_alternative,or null). All findings must reference provided evidence IDs. No invented facts.'
+        if not revision_id:
+            instruction='Summarize this reconciliation run for a reviewer in plain everyday language. Do not use semicolons. If learning_metrics appears, describe the comparison in plain words. Never approve, change, or carry out an action. Return at most four short findings. Return JSON with findings [{kind,message,evidence_ids,uncertain}] and recommendation (approve,reject,investigate,consider_alternative,or null).'
         try:
             with httpx.Client(timeout=20,follow_redirects=False,transport=transport) as client:
                 response=client.post('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
@@ -115,6 +179,7 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
             if not isinstance(findings,list) or len(findings)>12 or (rec is not None and rec not in RECOMMENDATIONS):raise ValueError()
             for f in findings:
                 if set(f)!={'kind','message','evidence_ids','uncertain'} or f['kind'] not in KINDS or not isinstance(f['message'],str) or len(f['message'])>1200 or not isinstance(f['uncertain'],bool) or not isinstance(f['evidence_ids'],list) or not f['evidence_ids'] or not set(f['evidence_ids']).issubset(allowed):raise ValueError()
+                f['message']=plain_message(f['message'])
             result={'findings':findings,'recommendation':rec,'fallback_explanation':None};status='ready'
         except httpx.HTTPStatusError as exc:
             status='unavailable';result['fallback_explanation']=f'Advisory service returned HTTP {exc.response.status_code}. Review can continue without it.'
@@ -124,6 +189,13 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
     if previous:conn.execute('UPDATE ai_analyses SET status=?,result_json=?,created_at=? WHERE id=?',(status,js(result),ts,aid))
     else:conn.execute('INSERT INTO ai_analyses VALUES (?,?,?,?,?,?,?,?,?)',(aid,revision_id,run_id,fingerprint,PROMPT_VERSION,model,status,js(result),ts))
     return analysis_view(conn.execute('SELECT * FROM ai_analyses WHERE id=?',(aid,)).fetchone())
+
+
+def plain_message(message):
+    text=re.sub(r'\s*;\s*','. ',message)
+    text=re.sub(r'\bcandidate-(\d+)\b',lambda m:'the closest account' if m.group(1)=='1' else 'another possible account',text,flags=re.I)
+    text=re.sub(r'(^|[.!?]\s+)([a-z])',lambda m:m.group(1)+m.group(2).upper(),text)
+    return re.sub(r'\s{2,}',' ',text).strip()
 
 
 def analysis_view(row):

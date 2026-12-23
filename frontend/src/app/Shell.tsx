@@ -23,12 +23,28 @@ export function useTheme() {
   return [theme, () => set((t) => (t === 'dark' ? 'light' : 'dark'))] as const;
 }
 
+function pageTitle(path: string) {
+  if (path === '/' || path === '') return 'Dashboard';
+  if (path.startsWith('/queue')) return 'Review queue';
+  if (path.startsWith('/proposals')) return 'Proposal';
+  if (path.startsWith('/facilities')) return 'Facilities';
+  if (path.startsWith('/history')) return 'Ownership history';
+  if (path.startsWith('/audit')) return 'Audit log';
+  if (path.startsWith('/runs')) return 'Runs';
+  if (path.startsWith('/analytics')) return 'Analytics';
+  if (path.startsWith('/learning')) return 'Advice and rules';
+  if (path.startsWith('/operator')) return 'Operator';
+  return 'Ownership Reconciliation';
+}
+
 export function Shell() {
   const [theme, toggle] = useTheme(), [menu, setMenu] = useState(false), [sim, setSim] = useState(false);
   const loc = useLocation(), main = useRef<HTMLElement>(null), first = useRef(true), settings = useSimulation();
   const read = useRead('nav', (c) => c.proposals());
   // Use live queue data for the count. No badge is shown until a successful read.
   const pending = read.status === 'ready' ? read.data.filter((p) => p.decision.state === 'pending').length : null;
+  const title = pageTitle(loc.pathname);
+  useEffect(() => { document.title = `${title} · Ownership Reconciliation`; }, [title]);
   // Close the small-screen menu and return keyboard focus to the main region when navigating.
   useEffect(() => { setMenu(false); if (first.current) { first.current = false; return; } window.scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [loc.pathname]);
   const changed = settings && (settings.readMode !== 'normal' || settings.nextOutcome !== 'verified' || !settings.advisoryAvailable);
@@ -36,18 +52,17 @@ export function Shell() {
     <>
       <div className="aurora" aria-hidden /><div className="grain" aria-hidden />
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
-      <header className="mobar glass blur"><button className="icon-btn" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}</button><b>Ownership Reconciliation</b></header>
+      <header className="mobar glass blur"><button className="icon-btn menu-btn" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={20} weight="bold" /> : <List size={20} weight="bold" />}</button><b>{title}</b><button className="icon-btn theme-toggle" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>{theme === 'dark' ? <Sun size={19} weight="bold" /> : <Moon size={19} weight="bold" />}</button></header>
       <div className="frame">
         <nav className={`rail glass blur${menu ? ' open' : ''}`} aria-label="Workspace">
-          <div className="brand"><span className="ring"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden><path d="M12 4v18H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="var(--accent-secondary)" /><path d="M14 4v18h5a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z" fill="var(--accent-primary)" /></svg></span><span>Ownership<br />Reconciliation</span></div>
+          <div className="brand h3d"><span className="ring well"><Icon3D name="chain" size={44} loop /></span><span>Ownership<br />Reconciliation</span></div>
           {NAV.map((g, i) => <ul key={i}>{g.map((n) => <li key={n.to}><NavLink to={n.to} end={n.end} className="h3d"><Icon3D name={n.icon} size={42} /><span>{n.label}</span>{n.to === '/queue' && pending !== null && <em aria-label={`${pending} need a decision`}>{pending}</em>}</NavLink></li>)}</ul>)}
-          <div className="rail-foot">
-            {settings && <button className="btn plain sm" onClick={() => setSim(true)}><Flask size={18} weight="fill" aria-hidden />Test controls{changed && <i className="dot"><span className="sr">settings changed</span></i>}</button>}
-            <button className="icon-btn" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>{theme === 'dark' ? <Sun size={19} weight="bold" /> : <Moon size={19} weight="bold" />}</button>
-          </div>
+          {settings && <div className="rail-foot">
+            <button className="btn plain sm" onClick={() => setSim(true)}><Flask size={18} weight="fill" aria-hidden />Test controls{changed && <i className="dot"><span className="sr">settings changed</span></i>}</button>
+          </div>}
         </nav>
         <main ref={main} id="main" tabIndex={-1}>
-          
+          <button className="icon-btn desk-theme" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>{theme === 'dark' ? <Sun size={19} weight="bold" /> : <Moon size={19} weight="bold" />}</button>
           <BackendStatus />
           <div className="view" key={loc.pathname}><Outlet /></div>
         </main>

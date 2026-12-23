@@ -59,6 +59,15 @@ export class MockReconciliationClient implements ReconciliationClient, Simulatio
   private log(e: Omit<AuditEvent, 'id' | 'at'>) { this.db.audit.unshift({ id: `evt_sim_${++this.seq}`, at: this.now(), ...e }); }
   private patch(id: string, fn: (p: Proposal) => Proposal) { this.db.proposals = this.db.proposals.map((p) => (p.id === id ? fn(p) : p)); this.emit(); }
 
+  async revert(proposal: Proposal, rationale?: string) {
+    await this.wait(this.readLatencyMs);
+    const p = this.mustFind(proposal.id);
+    if (p.decision.state !== 'approved') throw new Error('Only an approved proposal can be reverted.');
+    const revision = p.revision + 1;
+    this.log({ kind: 'revision', title: 'Approval reverted', detail: `${p.facilityName}: ${rationale || 'Approval reverted.'}`, actor: 'Reviewer', correlationId: p.execution.correlationId ?? '', policyVersion: p.policy.version, proposalId: p.id, revision, runId: p.runId });
+    this.patch(p.id, (x) => ({ ...x, revision, revisionId: `${x.id}_r${revision}`, decision: { state: 'pending', revision }, execution: { state: 'not_started', steps: [] }, previousApprovals: x.previousApprovals }));
+    return structuredClone(this.mustFind(proposal.id));
+  }
   // Model the exact-revision decision rule before entering the fake execution flow. This is for UI testing only.
   async decide({ proposalId, revision, decision, rationale }: DecisionInput) {
     await this.wait(this.readLatencyMs);

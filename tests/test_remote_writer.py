@@ -4,6 +4,7 @@
 No external URL is contacted, even when the explicit write flag is enabled here.
 """
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -120,6 +121,13 @@ class RemoteWriterTests(unittest.TestCase):
         crm=MockCRM(self.records,patch_response='wrong')
         with self.assertRaises(ExecutionError):
             self.writer(crm).patch('old',{'successor_id':'new'})
+        self.assertEqual(len(crm.writes),1)
+
+    def test_writes_are_enabled_by_default(self):
+        crm=MockCRM(self.records)
+        with patch.dict('os.environ'):
+            os.environ.pop('CRM_WRITES_ENABLED',None)
+            self.writer(crm).patch('old',{'status':'Active'})
         self.assertEqual(len(crm.writes),1)
 
     # Prove that writing is disabled by default and the payload allowlist blocks unknown fields before HTTP.

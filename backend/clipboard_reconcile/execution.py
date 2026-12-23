@@ -1,6 +1,7 @@
 """Explicitly authorized execution with durable local checkpoints.
 
-The remote adapter is only instantiated when an operator enables writes locally.
+The remote adapter writes approved changes by default when the CRM is configured.
+Set CRM_WRITES_ENABLED=false to refuse those writes.
 All automated tests use a fake adapter. No automatic retry after uncertain writes.
 """
 import os
@@ -14,11 +15,18 @@ from .matching import street,norm
 class ExecutionError(RuntimeError): pass
 
 
+def crm_writes_enabled():
+    """Approved changes write to the CRM unless an operator explicitly turns writes off."""
+    value=os.getenv('CRM_WRITES_ENABLED')
+    if value is None or not value.strip():
+        return True
+    return value.strip().lower() not in {'0','false','no','off'}
+
+
 # This is the only adapter that sends account mutations. Keeping it separate makes the scheduled read pipeline safe by design.
 class RemoteWriter:
     def __init__(self,settings,*,transport=None):
-        # The operator must explicitly enable writes, even if a valid CRM token is available.
-        if os.getenv('CRM_WRITES_ENABLED')!='true' or not settings.crm_configured:
+        if not crm_writes_enabled() or not settings.crm_configured:
             raise ExecutionError('CRM writing is disabled.')
         self.reader=CrmReader(settings,ASSESSMENT_MAPPING,transport=transport)
     def close(self): self.reader.client.close()
@@ -36,9 +44,9 @@ class RemoteWriter:
             resp=self.reader.client.request(method,path,json=payload)
         # A timeout might mean the server applied the request before the reply was lost. Do not retry an uncertain creation.
         except httpx.HTTPError:
-            raise ExecutionError('CRM mutation outcome uncertain; do not retry automatically.') from None
+            raise ExecutionError('We could not confirm whether the CRM was updated. Do not send this again until someone checks it.') from None
         if resp.status_code not in (200,201,204):
-            raise ExecutionError('CRM mutation did not return success; verify remotely before recovery.')
+            raise ExecutionError('The CRM did not confirm the update. Check the CRM before trying again.')
         try:
             return resp.json()
         except ValueError:
@@ -70,7 +78,7 @@ class RemoteWriter:
         # Require exactly one new account matching *all* approved values.
         matches=[a for a in self.all_accounts() if a.id not in before and verify_fields(a,fields)]
         if len(matches)!=1:
-            raise ExecutionError('New account identity is not uniquely verified; investigate manually.')
+            raise ExecutionError('The new account could not be confirmed. Someone needs to check it in the CRM.')
         return matches[0]
 
     def patch(self,id,fields):
@@ -102,7 +110,7 @@ def execute(conn,decision_id,writer):
     try:
         row=conn.execute('SELECT d.*,v.*,p.operator_id FROM decisions d JOIN proposal_revisions v ON v.id=d.revision_id JOIN proposals p ON p.id=v.proposal_id WHERE d.id=?',(decision_id,)).fetchone()
         if not row or row['decision']!='approve' or row['eligibility']!='eligible':raise ExecutionError('No eligible explicit approval.')
-        if conn.execute('SELECT 1 FROM execution_attempts WHERE decision_id=?',(decision_id,)).fetchone():raise ExecutionError('Previous execution exists; manual recovery required.')
+        if conn.execute('SELECT 1 FROM execution_attempts WHERE decision_id=?',(decision_id,)).fetchone():raise ExecutionError('This change was already sent. Someone needs to check the CRM before anything else happens.')
         ops=loads(row['operation_json']); expected=loads(row['preconditions_json']); attempt=uid()
         if not ops:raise ExecutionError('No approved operations.')
         # Lock the operator and involved accounts before going to the CRM. Uncertain attempts retain locks for investigation.
@@ -118,7 +126,7 @@ def execute(conn,decision_id,writer):
         # Re-read the CRM immediately before any mutation. The proposal might have been correct yesterday but stale now.
         fresh={a.id:a for a in writer.all_accounts()}
         for id,before in expected.items():
-            if id not in fresh or js(stable_account(fresh[id]))!=js(before):raise ExecutionError('Account changed since proposal; fresh review required.')
+            if id not in fresh or js(stable_account(fresh[id]))!=js(before):raise ExecutionError('The CRM account changed after this proposal was made, so it needs another review.')
         # Enforce the two-step CHOW shape again at write time and check current billing, not the old displayed values.
         if row['classification']=='protected_transition':
             if len(ops)!=2 or ops[0]['kind']!='create' or set(ops[1]['fields'])!={'successor_id'} or ops[1]['fields']['successor_id']!='$created_account_id' or protected(fresh[ops[1]['account_id']]) is not True:
@@ -169,7 +177,7 @@ def execute(conn,decision_id,writer):
     except Exception:
         # A precondition failure before mutation is safe to block. Once a mutation was attempted, investigate its result before any retry.
         status='recovery_needed' if started else 'blocked'
-        error={'code':'recovery_required' if started else 'precondition_failed','message':'Remote change may be incomplete; investigate before any retry.' if started else 'Freshness or policy check failed; no mutation attempted.'}
+        error={'code':'recovery_required' if started else 'precondition_failed','message':'The CRM update may be incomplete. Check the CRM before trying again.' if started else 'The account no longer matches what was reviewed, so nothing was sent to the CRM.'}
         if started: conn.execute("UPDATE execution_steps SET status='unknown',updated_at=? WHERE decision_id=? AND status='intent_recorded'",(now(),decision_id))
     conn.execute('UPDATE execution_attempts SET status=?,finished_at=?,error_json=? WHERE id=?',(status,now(),js(error) if error else None,attempt))
     if status!='recovery_needed':conn.execute('DELETE FROM execution_locks WHERE decision_id=?',(decision_id,))

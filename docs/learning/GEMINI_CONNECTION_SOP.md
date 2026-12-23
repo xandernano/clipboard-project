@@ -15,7 +15,7 @@ $secret = Read-Host "Gemini API key" -AsSecureString
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
 Remove-Variable secret
 $env:GEMINI_MODEL = "gemini-3.1-flash-lite"
-$env:CRM_WRITES_ENABLED = "false"
+$env:CRM_WRITES_ENABLED = "true"
 python -m backend.clipboard_reconcile gemini-ping
 ```
 

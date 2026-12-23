@@ -10,7 +10,7 @@ from backend.clipboard_reconcile.scraper import Location,SourceCensus
 from backend.clipboard_reconcile.crm_reader import parse_account,AccountMapping
 from backend.clipboard_reconcile.reconciliation import run_reconciliation
 from backend.clipboard_reconcile.queries import list_proposals, timeline
-from backend.clipboard_reconcile.review import decide,ReviewError,revise
+from backend.clipboard_reconcile.review import decide,ReviewError,revise,revise_manual,revert_approval
 from backend.clipboard_reconcile.execution import execute,ExecutionError
 
 
@@ -75,6 +75,46 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(ReviewError):decide(c,original['revision_id'],'reject')
         self.pipeline()
         self.assertEqual(list_proposals(c)[0]['revision_id'],updated['revision_id'])
+        c.close()
+    def test_manual_fields_are_saved_exactly(self):
+        from backend.clipboard_reconcile.queries import get_proposal
+        c=connect_database(self.s);original=list_proposals(c)[0]
+        detail=get_proposal(c,original['id'],original['revision_id'])
+        draft=detail['manual_edit']
+        self.assertEqual(draft['action'],'transition')
+        fields=dict(draft['fields']);fields['name']='Typed by reviewer';fields['note']='Checked by hand'
+        updated=revise_manual(c,original['id'],original['revision_id'],{'action':'transition','account_id':draft['account_id'],'fields':fields},'')
+        self.assertEqual(updated['classification'],'protected_transition')
+        self.assertEqual(updated['eligibility'],'eligible')
+        created={x['field']:x['after'] for x in updated['operations'][0]['changes']}
+        self.assertEqual(created['name'],'Typed by reviewer')
+        self.assertEqual(created['note'],'Checked by hand')
+        self.assertEqual(updated['operations'][1]['changes'][0]['after'],'$created_account_id')
+        d=decide(c,updated['revision_id'],'approve',write_available=True);w=FakeWriter(self.accounts)
+        self.assertEqual(execute(c,d['id'],w),'applied')
+        self.assertEqual(w.records['new'].name,'Typed by reviewer')
+        self.assertEqual(w.records['a'].parent_id,'old')
+        c.close()
+    def test_manual_update_cannot_reparent_protected_account(self):
+        from backend.clipboard_reconcile.queries import get_proposal
+        c=connect_database(self.s);original=list_proposals(c)[0]
+        draft=get_proposal(c,original['id'],original['revision_id'])['manual_edit']
+        fields=dict(draft['fields']);fields['parent_id']='p'
+        with self.assertRaises(ReviewError):revise_manual(c,original['id'],original['revision_id'],{'action':'update','account_id':'a','fields':fields},'Move it')
+        c.close()
+    def test_revert_restores_crm_and_reopens_proposal(self):
+        c=connect_database(self.s);original=list_proposals(c)[0]
+        d=decide(c,original['revision_id'],'approve',write_available=True);w=FakeWriter(self.accounts)
+        self.assertEqual(execute(c,d['id'],w),'applied')
+        reopened=revert_approval(c,original['id'],original['revision_id'],w,'Undo')
+        self.assertEqual(reopened['decision_state'],'pending')
+        self.assertEqual(w.records['a'].successor_id,None)
+        self.assertEqual(w.records['new'].status,'Inactive')
+        listed=[p for p in list_proposals(c) if p['id']==original['id']]
+        self.assertEqual(len(listed),1)
+        self.assertEqual(listed[0]['revision_id'],reopened['revision_id'])
+        self.assertEqual(listed[0]['decision_state'],'pending')
+        self.assertEqual(reopened['previous_approvals'][0]['decision_id'],d['id'])
         c.close()
     # Change billing state after proposal generation and confirm that the mutation is never attempted.
     def test_stale_blocks_before_write(self):

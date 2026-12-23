@@ -2,7 +2,7 @@
 
 ## Start of the day
 
-1. Start the local Python service and web app using the [setup guide](../../README.md). Leave CRM writes disabled unless a separate authorized correction session has been validated.
+1. Start the local Python service and web app using the [setup guide](../../README.md). CRM writing is on by default, so an approval is written to the CRM.
 2. Run reconciliation (from the Runs screen or terminal). Check coverage, errors, counts and proposals. Stop if the run is incomplete or counts look suspicious.
 3. Follow the [reviewer guide](../../frontend/docs/PROCEDURES.md). Do not approve a record solely because of a confidence score or Gemini suggestion.
 4. After an authorized real correction, confirm the CRM readback, run again and inspect unresolved items and decisions. During development, this procedure is rehearsed only with isolated data.
@@ -22,7 +22,7 @@ The first authorized correction is the final real mutation compatibility check. 
 
 ## Daily scheduling
 
-The [cron example](../../ops/daily.cron.example) is a configuration template for 6 a.m. in the scheduler's local time, not an installed job. It loads a private environment file from a path outside Git, changes into the project directory and runs the `daily` command. Set the real private paths and the intended time zone if deploying it later. Keep that file and the log restricted. On Windows an equivalent Task Scheduler job can invoke the same command. Neither scheduled nor manual runs authorize CRM writes. If Gemini daily digest is enabled, its failure does not invalidate reconciliation.
+The daily reconciliation is enabled when the local service starts. The service runs it itself and also registers it with Windows Task Scheduler or cron for 6 a.m. local time. The job loads the private `.env` file and saves the run in the local SQLite database. Neither scheduled nor manual runs authorize CRM writes. If Gemini daily digest is enabled, its failure does not invalidate reconciliation. The [daily workflow](../../.github/workflows/daily.yml) is the GitHub Actions schedule, and the [cron example](../../ops/daily.cron.example) shows the equivalent cron entry.
 
 ## Check a problem before making changes
 

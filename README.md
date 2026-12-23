@@ -35,7 +35,7 @@ $env:CRM_API_TOKEN = [System.Net.NetworkCredential]::new("", $crmSecret).Passwor
 Remove-Variable crmSecret
 $env:OPERATOR_NAME = Read-Host "Operator name"
 $env:OPERATOR_SOURCE_URL = Read-Host "Operator website URL"
-$env:CRM_WRITES_ENABLED = "false"
+$env:CRM_WRITES_ENABLED = "true"
 python -m backend.clipboard_reconcile crm-ping
 python -m backend.clipboard_reconcile crm-census
 python -m backend.clipboard_reconcile run
@@ -56,7 +56,7 @@ Open [http://localhost:5173](http://localhost:5173). The frontend reads the loca
 
 ## Work safely
 
-- Keep CRM writes disabled during setup, QA and rehearsal. A run reads the source and CRM and changes only local state. With writes disabled, approval requests are refused.
+- CRM writing is on by default. Approving a proposal writes that approved change to the CRM. A run only reads the source and CRM and changes local state. Set `CRM_WRITES_ENABLED=false` only when you want approvals refused.
 - A facility with historical revenue **and** positive outstanding accounts receivable must keep its old account and parent; a new current account is linked to it. Unknown required billing data blocks an unsafe ownership move.
 - A missing listing is not proof of closure. Incomplete website coverage cannot justify absence changes.
 - Keep API keys, private URLs, database files and raw observations out of public Git. This service is intended for a single person on localhost, not public hosting.
@@ -65,7 +65,7 @@ Open [http://localhost:5173](http://localhost:5173). The frontend reads the loca
 
 From the root: `python -m unittest discover -s tests -v`. From `frontend`: `npm test`, then `npm run build`. [GitHub Actions](https://github.com/xandernano/clipboard-project/actions) also checks browser interactions, accessibility, responsive layouts and local API transport. The tests use isolated invented records, not the assessment CRM.
 
-The [daily schedule example](ops/daily.cron.example) shows how to run read-only reconciliation every morning. It is not installed or enabled. Set credentials privately in the scheduler's environment.
+The daily reconciliation is enabled by default. Starting the local service starts a daily scheduler and registers the same job with the operating system scheduler. The job reads the website and the CRM, saves the run in the local SQLite database, and does not approve or write CRM changes. The [daily workflow](.github/workflows/daily.yml) also runs this reconciliation every day when the repository secrets are set. The [daily schedule example](ops/daily.cron.example) shows the equivalent cron entry.
 
 ## Current status
 

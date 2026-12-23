@@ -3,7 +3,7 @@
 import { CheckCircle, CircleDashed, CircleNotch, Database, Globe, Info, MagnifyingGlass, MinusCircle, Question, WarningCircle, WarningDiamond, XCircle } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { band, CLASS, DECISION, EXECUTION, isMoving, type Tone } from '../domain/labels';
+import { band, CLASS, DECISION, EXECUTION, fieldName, formatNumber, isMoving, type Tone } from '../domain/labels';
 import type { Classification, DecisionState, Execution, ExecutionState } from '../domain/types';
 import { Icon3D, IconWell, type IconName } from './Icon3D';
 
@@ -34,12 +34,12 @@ export function ClassTag({ cls }: { cls: Classification }) {
 /** Signal score. Always shown with its word, never with a percent sign: it ranks evidence and is not a probability. */
 export function Score({ value, long = false }: { value: number; long?: boolean }) {
   const on = Math.ceil(value / 20);
-  return <span className="score"><span className="sbars" aria-hidden>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= on ? 'on' : ''} />)}</span><b>{band(value)}</b><span className="faint">{value}{long ? ' of 100' : ''}</span></span>;
+  return <span className="score"><span className="sbars" aria-hidden>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= on ? 'on' : ''} />)}</span><b>{band(value)}</b><span className="faint">{formatNumber(value)}{long ? ' of 100' : ''}</span></span>;
 }
 export const SourceTag = ({ kind }: { kind: 'crm' | 'web' }) => <span className={`src src-${kind}`}>{kind === 'crm' ? <Database size={15} weight="fill" aria-hidden /> : <Globe size={15} weight="bold" aria-hidden />}{kind === 'crm' ? 'CRM record' : 'Website listing'}</span>;
 // Show original and intended values without having to navigate away from the evidence.
 export function BeforeAfter({ before, after, label }: { before: string | null; after: string; label?: string }) {
-  return <span className="ba">{label && <span className="faint">{label}</span>}<span className={`ba-b${before === null ? ' nil' : ''}`}><span className="sr">from </span>{before ?? 'Nothing yet'}</span><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden><path d="M1 5h15M12 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="ba-a"><span className="sr">to </span>{after}</span></span>;
+  return <span className="ba">{label && <span className="faint">{fieldName(label)}</span>}<span className={`ba-b${before === null ? ' nil' : ''}`}><span className="sr">from </span>{before ?? 'Empty'}</span><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden><path d="M1 5h15M12 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="ba-a"><span className="sr">to </span>{after}</span></span>;
 }
 
 export function Roll({ value }: { value: number }) {

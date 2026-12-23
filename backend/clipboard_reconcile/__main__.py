@@ -11,9 +11,9 @@ from .crm_reader import CrmReader, CrmReadError, ASSESSMENT_MAPPING
 def main() -> None:
     # All commands go through this entry point, including the scheduled daily run.
     parser = argparse.ArgumentParser(description="Ownership reconciliation local foundation")
-    parser.add_argument("command", choices=["init-db", "config-status", "crm-ping", "crm-census", "gemini-ping", "run", "daily"])
+    parser.add_argument("command", choices=["init-db", "config-status", "crm-ping", "crm-census", "gemini-ping", "run", "daily", "schedule-install", "schedule-status"])
     args = parser.parse_args()
-    # Read configuration from this terminal, not from a committed credentials file.
+    # Read configuration from this terminal or the private local .env file, never from a committed credentials file.
     settings = Settings.from_env()
     if args.command == "init-db":
         version = initialize_database(settings)
@@ -32,6 +32,17 @@ def main() -> None:
         print(json.dumps(result))
         if not result["gemini_reachable"]:
             raise SystemExit(1)
+    elif args.command in {"schedule-install", "schedule-status"}:
+        from .scheduler import install_os_schedule, os_schedule_status, schedule_enabled, schedule_label
+        from .settings import remember_local_env
+        if args.command == "schedule-install":
+            remember_local_env(settings)
+            status = install_os_schedule()
+        else:
+            status = os_schedule_status()
+        print(json.dumps({"daily_schedule_enabled": schedule_enabled(), "daily_schedule": schedule_label(), **status}))
+        if args.command == "schedule-install" and not status.get("installed"):
+            raise SystemExit(1)
     # Manual and scheduled runs share one pipeline so they cannot drift into different matching behavior.
     elif args.command in {"run","daily"}:
         from .reconciliation import run_reconciliation
@@ -49,8 +60,7 @@ def main() -> None:
                 parser.exit(1,"Reconciliation coverage is incomplete. Check local run history; no new approvals.\n")
         except Exception:
             parser.exit(1,"Reconciliation did not complete. Check local run history and configuration.\n")
-        # The optional digest runs after reconciliation succeeds. Provider failure does not undo the completed run.
-        if args.command=="daily" and os.getenv("GEMINI_DAILY_DIGEST")=="true":
+        if args.command=="daily" and os.getenv("GEMINI_DAILY_DIGEST","true").lower() not in {"0","false","no"}:
             from .advice import analyze
             from .database import connect_database
             conn=connect_database(settings)

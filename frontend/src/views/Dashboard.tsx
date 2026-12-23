@@ -3,7 +3,7 @@
 import { CopySimple, EyeSlash, Plus, Question, ShieldCheck, TagSimple } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { useRead } from '../data/hooks';
-import { CLASS, CLASS_ORDER, day, EXECUTION, isMoving, needsAttention, plural, RUN, stamp } from '../domain/labels';
+import { CLASS, CLASS_ORDER, day, EXECUTION, isMoving, needsAttention, plural, RUN, shortDay, stamp } from '../domain/labels';
 import type { Classification, ExecutionState, Facility, Overview, ReadMeta } from '../domain/types';
 import { Trend } from '../ui/charts';
 import { DecisionMark, ExecutionTrack, IconWell, Notice, Roll, ToneMark } from '../ui/kit';
@@ -33,7 +33,7 @@ function Ready({ d, m }: { d: Overview; m: ReadMeta }) {
       <div className="two">
         <section className="glass card"><h2>What people decided</h2><p className="small dim">{plural(proposals.length, 'open or recent proposal')}. A decision is not a change.</p>
           <ul className="tally">{(['pending', 'approved', 'rejected'] as const).map((s) => <li key={s}><Link to={`/queue?decision=${s}`}><DecisionMark state={s} /><b><Roll value={n((p) => p.decision.state === s)} /></b></Link></li>)}</ul></section>
-        <section className="glass card"><h2>What happened in the CRM</h2><p className="small dim">Live execution status of the {n((p) => p.decision.state === 'approved')} approved proposals.</p>
+        <section className="glass card"><h2>What happened in the CRM</h2><p className="small dim">Whether approved changes have reached the CRM.</p>
           <ul className="tally">{execs.map(([s, c]) => <li key={s}><Link to={`/queue?decision=all&exec=${s}`}>{s === 'moving' ? <span className="exec tone-busy"><span className="pips" aria-hidden><i className="on" /><i className="now" /><i /><i /></span>In progress</span> : <ExecutionTrack execution={{ state: s }} />}<b><Roll value={c} /></b></Link></li>)}</ul></section>
       </div>
 
@@ -42,7 +42,7 @@ function Ready({ d, m }: { d: Overview; m: ReadMeta }) {
           <ul className="attn">{attention.map((p) => <li key={p.id}><Link to={`/proposals/${p.id}`}><div><b>{p.facilityName}</b><span className="dim small">{EXECUTION[p.execution.state].meaning}</span></div><ExecutionTrack execution={p.execution} /></Link></li>)}</ul></section>
         <section className="glass card"><div className="row"><h2>Latest run</h2><span className="push"><ToneMark tone={partial ? 'warn' : RUN[run.state].tone}>{partial ? 'Partial coverage' : RUN[run.state].label}</ToneMark></span></div>
           <p className="small dim">Facilities on the website that match an account, by run.</p>
-          <Trend label="Match coverage by run" unit="%" min={80} max={100} height={170} pts={runs.map((r) => ({ x: day(r.startedAt), y: r.matched === null || r.facilitiesFound === null ? null : Math.round((r.matched / r.facilitiesFound) * 1000) / 10, hollow: r.state === 'degraded', flag: r.state === 'failed' ? 'Run failed, coverage unknown' : r.state === 'degraded' ? 'Partial coverage' : `${r.matched} of ${r.facilitiesFound} facilities` }))} />
+          <Trend label="Match coverage by run" unit="%" min={80} max={100} height={170} pts={runs.map((r) => ({ x: day(r.startedAt), tick: shortDay(r.startedAt), y: r.matched === null || r.facilitiesFound === null ? null : Math.round((r.matched / r.facilitiesFound) * 1000) / 10, hollow: r.state === 'degraded', flag: r.state === 'failed' ? 'Run failed, coverage unknown' : r.state === 'degraded' ? 'Partial coverage' : `${r.matched} of ${r.facilitiesFound} facilities` }))} />
           <Link to={`/runs/${run.id}`} className="link small">See the checks for this run</Link></section>
       </div>
       {runs.some((r) => r.state === 'failed') && <Notice tone="info" title={`The run on ${day(runs.findLast((r) => r.state === 'failed')!.startedAt)} failed`} action={<Link className="link" to={`/runs/${runs.findLast((r) => r.state === 'failed')!.id}`}>See why</Link>}>Its results were set aside. No facility was treated as missing because of it.</Notice>}
@@ -60,7 +60,7 @@ function Census({ facilities, meta }: { facilities: Facility[]; meta: ReadMeta }
   const Tiles = ({ list }: { list: Facility[] }) => <ul className="tiles">{list.map((f) => { const G = GLYPH[f.classification]; return <li key={f.id}><Link to={f.proposalIds[0] ? `/proposals/${f.proposalIds[0]}` : `/facilities/${f.id}`} className={f.classification === 'unchanged' ? 'ok' : f.classification} style={{ '--c': CLASS[f.classification].color } as React.CSSProperties} data-tip={`${f.name}. ${CLASS[f.classification].label}`} aria-label={`${f.name}, ${CLASS[f.classification].label}`}>{G && <G size={17} weight="bold" aria-hidden />}</Link></li>; })}</ul>;
   return (
     <section className="glass card census">
-      <div className="row wrap"><div><h2>{both.filter((f) => f.classification === 'unchanged').length} of {facilities.length} facilities agree in both places</h2><p className="small dim">One tile is one facility. Run <span className="id">{meta.runId}</span>, {stamp(meta.asOf)}.</p></div></div>
+      <div className="row wrap"><div><h2>{both.filter((f) => f.classification === 'unchanged').length} of {facilities.length} facilities agree in both places</h2><p className="small dim">One tile is one facility. Last checked {stamp(meta.asOf)}.</p></div></div>
       <div className="zones">
         <div className="brk web"><b>{web.length + both.length}</b> on the website</div>
         <div className="zone z1"><Tiles list={web} /></div><div className="zone z2"><Tiles list={both} /></div><div className="zone z3"><Tiles list={crm} /></div>

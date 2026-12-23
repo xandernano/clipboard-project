@@ -35,21 +35,21 @@ def protected(account):
 def facility_plan(location,account,parent_id,outcome='matched'):
     # Policy does not invent an account identity if matching is uncertain. The reviewer must resolve it first.
     if outcome=='ambiguous':
-        return Plan('ambiguous','review_required',None,(),'More than one plausible identity or conflicting evidence.')
+            return Plan('ambiguous','review_required',None,(),'More than one CRM account could be this facility, so someone needs to choose the right one.')
     desired=new_values(location,parent_id)
     if account is None:
-        return Plan('create','eligible',None,({'kind':'create','fields':desired},),'No plausible current CRM account.')
+            return Plan('create','eligible',None,({'kind':'create','fields':desired},),'This facility is on the website, but it does not have a CRM account yet.')
     # Check the CHOW billing rule before assembling any ordinary field or parent correction.
     if account.parent_id!=parent_id:
         gate=protected(account)
         if gate is None:
-            return Plan('reparent','blocked',account.id,(),'Billing history is unknown; ownership change blocked.')
+            return Plan('reparent','blocked',account.id,(),'We cannot tell whether this account has billing history, so its parent will not be changed yet.')
         # CHOW: retain the old parent and billing record; create the current facility and link it once its new ID is known.
         if gate:
             return Plan('protected_transition','eligible',account.id,(
                 {'kind':'create','fields':desired},
                 {'kind':'patch','account_id':account.id,'fields':{'successor_id':'$created_account_id'}}),
-                'Revenue and outstanding receivables are positive; preserve the existing account except successor link.')
+                'This account has billing history and unpaid bills, so it stays with its current parent. A new account will be opened under the correct parent.')
     # Send only fields that differ meaningfully. Equivalent abbreviations or ZIP+4 formatting do not warrant a write.
     changes={}
     for k,v in desired.items():
@@ -63,26 +63,26 @@ def facility_plan(location,account,parent_id,outcome='matched'):
         if not equal: changes[k]=v
     if not changes: return None
     return Plan('reparent' if 'parent_id' in changes else 'correction','eligible',account.id,
-        ({'kind':'patch','account_id':account.id,'fields':changes},),'Website and CRM fields differ.')
+        ({'kind':'patch','account_id':account.id,'fields':changes},),'This facility is listed by this operator, but the CRM account belongs to a different parent company.' if 'parent_id' in changes else 'This is the right facility, but some of its CRM details are out of date.')
 
 
 def duplicate_plan(loser,survivor):
     if loser.id==survivor.id: raise ValueError('Duplicate cannot link to itself.')
     # Do not retire an account with protected or uncertain billing history. Existing links also require investigation.
     if loser.successor_id or loser.duplicate_id or protected(loser) is not False:
-        return Plan('duplicate','review_required',loser.id,(),'Possible duplicate carries protected or unknown billing history or an existing link.')
+        return Plan('duplicate','review_required',loser.id,(),'This may be a duplicate, but billing history or an existing link means it needs a closer look before anything changes.')
     return Plan('duplicate','eligible',loser.id,({'kind':'patch','account_id':loser.id,'fields':
-        {'status':'Inactive','duplicate_id':survivor.id,'note':(loser.note+'\n' if loser.note else '')+'Duplicate facility account; retained for audit.'}},),'Same physical facility; preserve survivor and mark losing copy inactive.')
+        {'status':'Inactive','duplicate_id':survivor.id,'note':(loser.note+'\n' if loser.note else '')+'Duplicate facility account. Kept for the audit trail.'}},),'Two CRM accounts describe the same facility. Keep one and mark the extra copy inactive.')
 
 
 # Website absence is evidence for further review, not proof of closure or a transfer to an unknown parent.
 ABSENCE_NOTE='Not observed on complete operator website census; ownership or closure not independently confirmed.'
+ABSENCE_NOTE_PLAIN='Not observed on the operator website. We have not confirmed whether it closed or changed owners.'
 
 def absence_plan(account,complete):
     if not complete or account.successor_id or account.duplicate_id or (account.status or '').casefold()=='inactive': return None
-    # A record already marked with this reason does not need the same absence change proposed again.
-    if (account.status or '').casefold()=='needs review' and ABSENCE_NOTE in (account.note or '').splitlines(): return None
+    if (account.status or '').casefold()=='needs review' and ({ABSENCE_NOTE, ABSENCE_NOTE_PLAIN} & set((account.note or '').splitlines())): return None
     note=account.note or ''
-    if ABSENCE_NOTE not in note.splitlines(): note=(note+'\n' if note else '')+ABSENCE_NOTE
+    if not ({ABSENCE_NOTE, ABSENCE_NOTE_PLAIN} & set(note.splitlines())): note=(note+'\n' if note else '')+ABSENCE_NOTE_PLAIN
     return Plan('absence','eligible',account.id,({'kind':'patch','account_id':account.id,'fields':
-        {'status':'Needs Review','note':note}},),'Website absence alone is not proof of closure or transfer.')
+        {'status':'Needs Review','note':note}},),'This CRM account is no longer on the website. That alone does not mean the facility closed, so it will be marked for review.')
