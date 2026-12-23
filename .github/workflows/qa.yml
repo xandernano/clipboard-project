@@ -1,0 +1,81 @@
+name: Reconciliation QA
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Local HTTP connectivity and database smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL
+          export RECONCILE_DB_PATH="$RUNNER_TEMP/reconciliation.sqlite3"
+          python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/api/v1/health > "$RUNNER_TEMP/health.json"; then break; fi
+            sleep 1
+          done
+          python -c 'import json,sys; h=json.load(open(sys.argv[1])); assert h == {"status":"ok","database":"ready","gemini_configured":False}' "$RUNNER_TEMP/health.json"
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser workflow, accessibility and responsive checks (isolated data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset VITE_LOCAL_API_BASE_URL CRM_API_BASE_URL CRM_API_TOKEN GEMINI_API_KEY GEMINI_MODEL
+          sed 's@/src/main.tsx@/src/test/browserEntry.tsx@' index.html > test-browser.html
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort &
+          pid=$!
+          trap 'kill "$pid" || true; rm -f test-browser.html' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/test-browser.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python tools/qa/audit.py

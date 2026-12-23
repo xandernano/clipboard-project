@@ -16,3 +16,10 @@ Pytest is not installed in the execution environment; cases are unittest-based a
 
 ## Residual limitations
 No adapter/scraping, matching, policy, approval, execution, Gemini, API routes, scheduler or frontend has been implemented in this package. No live write compatibility or actual end-to-end test is claimed. Record subsequent command, fixture, commit, expected/observed results, pass/fail and limitations.
+
+## Frontend import and P02 checkpoint
+- 15 backend tests passed locally; 40 frontend tests passed locally; TypeScript build passed.
+- CRM adapter tests cover pagination and failures with isolated HTTP responses. No CRM mutations or scheduled live jobs were executed.
+- Browser accessibility/responsive QA configured in GitHub Actions, not yet verified. The local Chromium installation was unavailable.
+- A timing-sensitive frontend test was stabilized by extending the test-only step interval, then rerun successfully.
+- Live service only exposes health; approval/write and matching flows are intentionally unavailable in the normal frontend until implemented. Test fixtures are isolated from the production entry.
