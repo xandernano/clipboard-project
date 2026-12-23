@@ -24,4 +24,9 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(rows[0]['classification'],'correction')
             self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1)
             self.assertEqual(len(facility_detail(c,rows[0]['facility_id'])['accounts']),1)
+            # Partial ingestion must not activate fresh absence proposals or duplicate revisions.
+            run_reconciliation(s,source_loader=lambda _:SourceCensus((),1,1,('detail failed',)),account_loader=accounts)
+            latest=c.execute('SELECT coverage_state FROM runs ORDER BY created_at DESC LIMIT 1').fetchone()[0]
+            self.assertEqual(latest,'partial')
+            self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1)
             c.close()

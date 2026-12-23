@@ -124,6 +124,13 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             errors=list(source.errors)
             if prev_metrics.get('locations',0) and len(source.locations)<.8*prev_metrics['locations']:
                 errors.append('Website location count dropped by more than 20%.')
+            checks=[{'label':'Website coverage','ok':source.complete and not errors,'detail':f'{len(source.locations)} locations; {len(errors)} coverage errors'}]
+            if prev_metrics.get('locations'):
+                change=(len(source.locations)-prev_metrics['locations'])/prev_metrics['locations']
+                checks.append({'label':'Location count change','ok':change>=-.05,'detail':f'{change:+.1%} versus last complete run'})
+            if prev_metrics.get('accounts'):
+                change=(len(accounts)-prev_metrics['accounts'])/prev_metrics['accounts']
+                checks.append({'label':'CRM census change','ok':abs(change)<=.2,'detail':f'{change:+.1%} versus last complete run'})
             complete=source.complete and not errors
             conn.execute('BEGIN IMMEDIATE')
             account_ids={}
@@ -141,6 +148,13 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             assignments={}
             for _,fid,hit,_,_,_ in resolutions:
                 if hit: assignments.setdefault(hit.account.id,set()).add(fid)
+            resolved_count=sum(bool(hit) and len(assignments[hit.account.id])==1 for _,_,hit,_,_,_ in resolutions)
+            if prev_metrics.get('locations') and source.locations:
+                previous_rate=prev_metrics.get('matched',0)/prev_metrics['locations']
+                delta=resolved_count/len(source.locations)-previous_rate
+                checks.append({'label':'Match coverage change','ok':delta>=-.05,'detail':f'{delta*100:+.1f} percentage points versus last complete run'})
+                if delta<-.15:
+                    errors.append('Match coverage fell more than 15 percentage points.');complete=False
             used=set(); active=[]; counts={}; matched=0; scope_seen=False
             for loc,fid,hit,dups,ranked,outcome in resolutions:
                 if hit and len(assignments[hit.account.id])>1: hit,dups,outcome=None,(),'ambiguous'
@@ -180,7 +194,12 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                     active.append(rev);counts[p.classification]=counts.get(p.classification,0)+1
             if facility_id and not scope_seen:
                 errors.append('Target not observed; no absence change generated.');complete=False
-            metrics={'locations':len(source.locations),'accounts':len(accounts),'pages':source.pages,'matched':matched,
+            if prev_metrics.get('locations') and not facility_id:
+                old_orphan=prev_metrics.get('classification_counts',{}).get('absence',0)
+                checks.append({'label':'Absence count change','ok':counts.get('absence',0)<=old_orphan+max(1,round(.05*len(source.locations))),
+                               'detail':f"{counts.get('absence',0)} proposed versus {old_orphan} previously"})
+            checks.append({'label':'Proposal coverage','ok':complete,'detail':f'{len(active)} current revisions; no writes performed'})
+            metrics={'health_checks':checks,'locations':len(source.locations),'accounts':len(accounts),'pages':source.pages,'matched':matched,
                      'classification_counts':counts,'active_revision_ids':active,'pending_count':sum(not conn.execute('SELECT 1 FROM decisions WHERE revision_id=?',(x,)).fetchone() for x in active)}
             conn.execute('UPDATE runs SET status=?,coverage_state=?,finished_at=?,metrics_json=?,errors_json=? WHERE id=?',
                          ('completed' if complete else 'degraded','complete' if complete else 'partial',now(),js(metrics),js([{'code':'coverage','message':e} for e in errors]),rid))
