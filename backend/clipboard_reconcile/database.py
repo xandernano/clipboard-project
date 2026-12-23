@@ -12,9 +12,9 @@ class SchemaError(RuntimeError):
     """Database requires inspection or a supported migration."""
 
 
-def connect_database(settings: Settings) -> sqlite3.Connection:
+def connect_database(settings: Settings, *, check_same_thread: bool = True) -> sqlite3.Connection:
     settings.database_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(settings.database_path, timeout=5.0, isolation_level=None)
+    conn = sqlite3.connect(settings.database_path, timeout=5.0, isolation_level=None, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")

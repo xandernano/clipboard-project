@@ -70,7 +70,9 @@ def create_app(settings:Settings|None=None)->FastAPI:
                 return JSONResponse(status_code=415,content={'detail':'JSON required.'})
         return await call_next(request)
     def db():
-        c=connect_database(config)
+        # FastAPI may enter, use and finalize a request dependency on different worker threads.
+        # Each request owns its connection; no concurrent requests share it.
+        c=connect_database(config,check_same_thread=False)
         try:yield c
         finally:c.close()
     def not_found(v):
