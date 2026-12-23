@@ -1,0 +1,31 @@
+# Intent registry
+
+| ID | Status | Intent |
+|---|---|---|
+| INT-001 | Confirmed | Reusable ownership reconciliation platform |
+| INT-002 | Confirmed | One initial operator; generic adapter boundary |
+| INT-003 | Confirmed | Rebuild from scratch |
+| INT-004 | Confirmed | Technical and nontechnical users |
+| INT-005 | Confirmed | Comprehensive reconciliation workspace |
+| INT-006 | Confirmed | AI explanations, secondary evidence, recommendations and controlled learning |
+| INT-007 | Confirmed | Graded core plus selected production-quality differentiators |
+| INT-008 | Confirmed | Backend authored, explained and verified here |
+| INT-009 | Confirmed | Frontend implemented by separate collaborator |
+| INT-010 | Confirmed | Exhaustive contract-driven frontend specification |
+| INT-011 | Confirmed | Public repository with sanitized records |
+| INT-012 | Confirmed | User learns and can modify every backend module |
+| INT-013 | Confirmed | Contract-first bounded development and independent QA |
+| INT-014 | Confirmed | Explicit human authorization for every CRM mutation |
+| INT-015 | Proposed | Python/FastAPI and SQLite backend |
+| INT-016 | Proposed | React/Vite + TypeScript frontend contract |
+| INT-017 | Open | Operator registration and configuration UX |
+| INT-018 | Open | Scheduled, manual and targeted run options |
+| INT-019 | Open | Individual-only versus explicit selected batch approval |
+| INT-020 | Open | Reviewer revision and alternative-match workflow |
+| INT-021 | Open | Historical timeline scope |
+| INT-022 | Open | Which advanced views ship in core vs later |
+| INT-023 | Open | Matching signals, thresholds and conflict arbitration |
+| INT-024 | Open | API schema, status mapping and recovery implementation |
+
+## Change control
+Append dated decisions and rationale to DECISION_LOG; do not silently convert proposals into confirmed choices. Map changed intentions to requirements, flows, modules and acceptance tests.
