@@ -1,6 +1,6 @@
-# Flow registry — initial architecture outline
+# Flow map: from source reading to verified decisions
 
-Each flow will get inputs, outputs, dependencies, failure transitions, tests and an owner during detailed design.
+A flow is one business action with an input and an expected result. The F numbers connect this map to the original requirements and code work packages. Read the [product overview](MASTER_PRODUCT_INTENT.md) for the whole journey and the [QA record](../engineering/LOCKED_SCOPE_QA.md) for what is actually verified.
 
 | Flow | Trigger → outcome | Requirements |
 |---|---|---|
@@ -21,7 +21,7 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F15 Freshness check | Immutable authorized revision → re-read affected records and billing, validate freshness/policy or block | R08 |
 | F16 Execute | Validated operation under account/proposal concurrency guard → persist checkpoint → perform allowed API write → record remote ID/result → verify | R08,R11 |
 | F17 Multi-step transition | Create successor → persist ID → link protected predecessor → verify | R09,R11 |
-| F18 Recover | Interrupted/unknown execution → inspect remote outcome, use checkpoints, resume only still-valid authorized remaining steps or escalate | R11,R13 |
+| F18 Recover | Interrupted/unknown execution → inspect remote outcome, inspect checkpoints and escalate; automatic resumption is not implemented | R11,R13 |
 | F19 Verify/audit | Remote reread and compare with intended operation → verified applied/partial/failed/unknown outcome and audit | R13 |
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
 | F21 Analytics | SQL over run, proposal, decision and execution records → metrics, clear denominators and run comparison | R15 |
@@ -36,5 +36,5 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F30 Scoped reconciliation | Select operator/facility scope → collect scoped data with scope provenance → classify only supported observations; no global absence inference | R12,R22 |
 | F31 Historical explorer | Select facility/time period → observed snapshots, revisions, decisions and verified events with timestamps and evidence | R16,R25 |
 
-## Critical flow guards
+## When to stop
 A partial crawl cannot justify mass absence actions. Approval applies to a fixed proposal revision, not a mutable intention. If the CRM preconditions change, stop and require a revised proposal and fresh decision. For a timed-out create, inspect the remote system rather than retry blindly. Record uncertainty explicitly. No batch authorization bypasses per-item validation or grants permission to a future revision. Targeted runs must not generate full-operator absence conclusions. Rule promotion only changes approved configurable settings, never hard safety policy.

@@ -1,56 +1,29 @@
-# Technical appendix
+# Learn the frontend code
 
-**Purpose:** let a developer find the code, explain it and change it safely. **Audience:** developers, maintainers.
+The browser uses TypeScript (JavaScript with type checks), React (reusable UI components), and Vite (the development server and build tool). It displays what the backend reports; it never decides how to match facilities, authorize a change or call the upstream CRM.
 
-## Structure
-| Path | Holds |
+## Follow a request
+
+1. [main.tsx](../src/main.tsx) creates the real `LiveReconciliationClient` and sets up the routes/provider.
+2. [routes.tsx](../src/app/routes.tsx) selects the screen and [Shell.tsx](../src/app/Shell.tsx) renders navigation.
+3. A view calls `useRead` from [hooks.tsx](../src/data/hooks.tsx). A hook is a React function that keeps data and UI state in sync.
+4. [liveClient.ts](../src/data/liveClient.ts) sends a request to the localhost Python service. [wire.ts](../src/data/wire.ts) describes JSON types; [types.ts](../src/domain/types.ts) describes the view model. The client adapts the wire response for the view. Types are maintained in code and checked against the contract, not generated automatically today.
+5. [ReadView.tsx](../src/ui/ReadView.tsx) handles loading, error, partial and ready states. A disconnected service is an error, not an invitation to invent data.
+
+## Change and verify
+
+| Where | What you can learn or change |
 |---|---|
-| `src/domain/types.ts` | Provisional types. Not a contract |
-| `src/domain/labels.ts` | Every status word, its tone and its meaning |
-| `src/data/client.ts` | `ReconciliationClient`, the only door to data |
-| `src/data/hooks.tsx` | `ClientProvider`, `useRead`, `useSimulation` |
-| `src/data/mock/` | Fixtures and `MockReconciliationClient` |
-| `src/ui/` | Shared parts: status marks, sheets, charts, icons, `ReadView` |
-| `src/views/` | One file per view |
-| `src/app/` | Shell and routes |
-| `src/styles/` | `patina.css` system, `app.css` layout |
-| `src/test/workspace.test.tsx` | Interaction tests |
+| [labels.ts](../src/domain/labels.ts) | Consistent status wording and colors. Preserve the underlying state key when renaming text |
+| [Queue.tsx](../src/views/Queue.tsx) | Search, filter and explicit selected bulk actions |
+| [ProposalDetail.tsx](../src/views/ProposalDetail.tsx) | Field comparison, evidence, revision/decision forms and execution display |
+| [Runs.tsx](../src/views/Runs.tsx) | Run creation, checks and insights |
+| [Learning.tsx](../src/views/Learning.tsx) | Draft/evaluate/promote rule controls |
+| [patina.css](../src/styles/patina.css) | Shared palette and material tokens |
+| [app.css](../src/styles/app.css) | Layout, component styles and responsive changes |
 
-## Data flow
-View → `useRead(key, c => c.method())` → client → `{ data, meta }` → `ReadView` → view. `meta` carries time, run and completeness. After any change the client calls its subscribers and open views read again, keeping current data on screen meanwhile.
+Example: to change the primary accent, edit `--accent-primary: #faf98d;` in patina.css, not every button. Check both themes and text contrast, then run `npm run build` and `npm test` from the frontend directory. Revert the line after practice.
 
-## Replacing the mock
-`src/main.tsx` has one integration point:
-```ts
-const client = new MockReconciliationClient();
-```
-Write a class that implements `ReconciliationClient` and map wire types to view types inside it. Views do not change. `subscribe` can be backed by polling or a server stream. The Simulation button disappears by itself when the client has no `configure` method, although its button should also be removed from `Shell.tsx`.
+A decision goes through the local client with an exact revision; the server, not the UI, determines the resulting status. Always distinguish an approval from verified execution. Keep no direct upstream calls, keys or test data in the normal entry. The test-only [mock client](../src/data/mock/mockClient.ts) and [fixtures](../src/data/mock/fixtures.ts) exercise alternate conditions without touching actual data. [Browser QA scripts](../tools/qa/) test the isolated interface and local transport.
 
-## Decision path
-`DecisionCard` in `src/views/ProposalDetail.tsx` calls `client.decide({ proposalId, revision, decision, rationale })`. It disables its buttons while waiting, shows the returned error in the sheet and never sets a status itself. `RevisionConflict` has its own message. The display changes only when the client reports a new state.
-
-## Safe change guide
-**Invariants**
-- No view imports from `src/data/mock/`.
-- No view sets a decision or execution state.
-- Every approval passes a `revision`.
-- `Verified` appears only for `execution.state === 'verified'`.
-- No retry control for writes.
-
-**Example: rename a status.** In `src/domain/labels.ts`:
-```ts
-// before
-failed: { label: 'Failed', tone: 'bad', meaning: 'Stopped before any write.' },
-// after
-failed: { label: 'Stopped', tone: 'bad', meaning: 'Stopped before any write.' },
-```
-The queue, dashboard, proposal header and menus all follow. Run `npm test`, then `npm run build`.
-
-**Example: add a queue filter.** Add the parameter to `filterProposals` in `src/views/Queue.tsx`, add a `<Select>` that calls `set('name', value)`, and add a test beside the existing filter tests. The address, back navigation and Clear filters work without further code.
-
-**Example: add a fixture.** Add a block in `buildProposals` in `src/data/mock/fixtures.ts`. Signal points must add up to `score`, and a test checks this. Counts elsewhere are computed from fixtures.
-
-## Known limits of the mock
-- State is lost on reload.
-- A verified change does not alter the facility's type or account values. In the full system the next run would do that.
-- Run history before the latest run is illustrative and is not derived from the proposals.
+See the [local API guide](../../docs/frontend/API_CONTRACTS.md) for endpoint details.

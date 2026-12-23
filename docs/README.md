@@ -1,55 +1,43 @@
-# Engineering documentation index
+# Documentation
 
-The original planning files and eight rounds remain intact as auditable design records. Current acceptance evidence is in [Locked-scope acceptance audit](engineering/LOCKED_SCOPE_QA.md); historical documents may say planned or draft, not current runtime status.
+Choose the guide that matches the task. The guides explain the current application; the design records explain how the requirements were agreed. A test result is not a claim that the real CRM has been corrected.
 
-## Product
-- [AI ADVISORY SPEC](product/AI_ADVISORY_SPEC.md)
-- [BUSINESS RULES](product/BUSINESS_RULES.md)
-- [DATA ARCHITECTURE](product/DATA_ARCHITECTURE.md)
-- [DECISION LOG](product/DECISION_LOG.md)
-- [EXECUTION SPEC](product/EXECUTION_SPEC.md)
-- [FLOW REGISTRY](product/FLOW_REGISTRY.md)
-- [INTENT REGISTRY](product/INTENT_REGISTRY.md)
-- [MASTER PRODUCT INTENT](product/MASTER_PRODUCT_INTENT.md)
-- [MATCHING SPEC](product/MATCHING_SPEC.md)
-- [REQUIREMENTS](product/REQUIREMENTS.md)
-- [RISK REGISTRY](product/RISK_REGISTRY.md)
+## Use and learn
 
-## Engineering
-- [AGENT PROTOCOL](engineering/AGENT_PROTOCOL.md)
-- [CRM CONNECTOR CONTRACT](engineering/CRM_CONNECTOR_CONTRACT.md)
-- [EXECUTION WAVES](engineering/EXECUTION_WAVES.md)
-- [FRONTEND INTEGRATION STATUS](engineering/FRONTEND_INTEGRATION_STATUS.md)
-- [INTEGRATION QA CHECKPOINT](engineering/INTEGRATION_QA_CHECKPOINT.md)
-- [MODULE REGISTRY](engineering/MODULE_REGISTRY.md)
-- [RUN HEALTH QA](engineering/RUN_HEALTH_QA.md)
-- [TEST MASTER PLAN](engineering/TEST_MASTER_PLAN.md)
-- [TRACEABILITY MATRIX](engineering/TRACEABILITY_MATRIX.md)
-- [VERIFICATION REPORT](engineering/VERIFICATION_REPORT.md)
-- [WORK PACKAGES](engineering/WORK_PACKAGES.md)
-- [Locked scope QA](engineering/LOCKED_SCOPE_QA.md)
+- [Install and start](../README.md)
+- [Review proposals and investigate problems](../frontend/docs/PROCEDURES.md)
+- [Daily operation and walkthrough practice](learning/OPERATE_AND_WALKTHROUGH.md)
+- [Gemini connection and secret handling](learning/GEMINI_CONNECTION_SOP.md)
+- [Learning roadmap](learning/LEARNING_ROADMAP.md) — start here to understand and modify the Python, SQL, API and interface.
 
-## Frontend
-- [API CONTRACTS](frontend/API_CONTRACTS.md)
-- [CLAUDE CONTRACT HANDOFF](frontend/CLAUDE_CONTRACT_HANDOFF.md)
-- [CLAUDE PRECONTRACT PROMPT](frontend/CLAUDE_PRECONTRACT_PROMPT.md)
-- [FRONTEND MASTER SPEC](frontend/FRONTEND_MASTER_SPEC.md)
-- [FRONTEND PRECONTRACT BRIEF](frontend/FRONTEND_PRECONTRACT_BRIEF.md)
+## Understand the product
 
-## Learning
-- [LEARNING ROADMAP](learning/LEARNING_ROADMAP.md)
-- [OPERATE AND WALKTHROUGH](learning/OPERATE_AND_WALKTHROUGH.md)
-- [P01 FOUNDATION SOP](learning/P01_FOUNDATION_SOP.md)
-- [P02 CRM READER SOP](learning/P02_CRM_READER_SOP.md)
-- [P03 P05 RECONCILIATION SOP](learning/P03_P05_RECONCILIATION_SOP.md)
-- [P06 P07 PIPELINE SOP](learning/P06_P07_PIPELINE_SOP.md)
-- [P08 P10 REVIEW EXECUTION ADVICE SOP](learning/P08_P10_REVIEW_EXECUTION_ADVICE_SOP.md)
-- [Gemini connection and secrets SOP](learning/GEMINI_CONNECTION_SOP.md)
+| Guide | What it explains |
+|---|---|
+| [Product overview](product/MASTER_PRODUCT_INTENT.md) | Purpose, boundaries, features and delivery priorities |
+| [Business rules](product/BUSINESS_RULES.md) | Which account changes are allowed, and why |
+| [Matching](product/MATCHING_SPEC.md) | How evidence is compared and candidates are ranked |
+| [Approval and execution](product/EXECUTION_SPEC.md) | Decisions, write safety and recovery |
+| [Gemini and controlled learning](product/AI_ADVISORY_SPEC.md) | What the system can recommend, and what only a person can decide |
+| [System architecture](product/SYSTEM_ARCHITECTURE.md) | How each part communicates |
+| [Data architecture](product/DATA_ARCHITECTURE.md) | SQLite tables, JSON and source ownership |
+| [Risks](product/RISK_REGISTRY.md) | What can go wrong and how to notice it |
 
-## Contracts and operation
-- [Documentation standard](DOCUMENTATION_STANDARD.md)
-- [Root setup and safety](../README.md)
-- [OpenAPI](../contracts/openapi.json)
-- [SQLite schema](../contracts/schema.sql)
-- [Daily schedule example](../ops/daily.cron.example)
-- [Frontend operating docs](../frontend/README.md)
+## Build and verify
+
+- [Code map](engineering/MODULE_REGISTRY.md)
+- [CRM connection contract](engineering/CRM_CONNECTOR_CONTRACT.md)
+- [Local API guide](frontend/API_CONTRACTS.md), [OpenAPI JSON](../contracts/openapi.json), [SQL schema](../contracts/schema.sql), [invented contract examples](../contracts/fixtures.json)
+- [Frontend scope](frontend/FRONTEND_MASTER_SPEC.md), [frontend code guide](../frontend/docs/TECHNICAL.md), [view map](../frontend/docs/VIEWS.md), [design system](../frontend/docs/DESIGN.md)
+- [Test guide](engineering/TEST_MASTER_PLAN.md) and [current QA record](engineering/LOCKED_SCOPE_QA.md)
+- [Run health](engineering/RUN_HEALTH_QA.md)
+
+## Trace the work
+
+These records keep the eight design rounds auditable, without making the operator read the original planning conversations.
+
+- [Requirements](product/REQUIREMENTS.md), [confirmed intentions](product/INTENT_REGISTRY.md), [decision log](product/DECISION_LOG.md)
+- [Flow map](product/FLOW_REGISTRY.md), [traceability](engineering/TRACEABILITY_MATRIX.md), [work packages](engineering/WORK_PACKAGES.md) and [delivery order](engineering/EXECUTION_WAVES.md)
+- [How to direct and verify coding work](engineering/AGENT_PROTOCOL.md) and [documentation standard](DOCUMENTATION_STANDARD.md)
+
+The [pre-cleanup repository version](https://github.com/xandernano/clipboard-project/tree/b5a652a52373ff6de25b856fb6a5f4941865e125) contains the earlier design handoff, archived checkpoints and original ZIP packages in Git history. Those duplicated files are no longer needed on the active branch; the current guides above replace them. No credentials or private observations are needed to read the public records.

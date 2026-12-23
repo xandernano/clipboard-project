@@ -1,12 +1,14 @@
-# Gemini connection and secrets SOP
+# Connect Gemini without exposing a key
 
-## Purpose
-Optional proposal evidence analysis and run insights use the Gemini Developer API only. Deterministic Python matching, billing rules, approvals and write-back do not depend on provider success. This is a single-user local application; do not enable paid billing.
+Gemini is optional assistance for proposal evidence, run insights and aggregate learning analysis. The application continues to work if Gemini is unavailable. It does not make decisions or write to the CRM.
 
-## Nontechnical setup (Windows PowerShell)
-1. Visit https://aistudio.google.com/apikey and create a key in a dedicated project explicitly marked Free Tier. Verify the project has no paid billing or prepaid funding requirement. See https://ai.google.dev/gemini-api/docs/pricing for current eligible models and limits. Use `gemini-3.1-flash-lite`, or another currently eligible Gemini model if validated later.
-2. Store the key in a password manager. Do not enter it in chat, GitHub, frontend settings, browser developer tools, committed files or screenshots.
-3. From the repository root, set the secret via a masked prompt. The process environment passes it to the backend; it is not persistent storage.
+## 1. Create a free-tier key
+
+Open [Google AI Studio](https://aistudio.google.com/apikey). Create an API key in a dedicated Free Tier project. Do not enable billing or add prepaid funds. Check [current model eligibility and limits](https://ai.google.dev/gemini-api/docs/pricing); the previously tested model was `gemini-3.1-flash-lite`. Store the key in a password manager, not GitHub, chat, the frontend, a screenshot or a shared file. If it has been exposed, revoke it and create a fresh one.
+
+## 2. Configure only the backend
+
+From the repository root in PowerShell:
 
 ```powershell
 $secret = Read-Host "Gemini API key" -AsSecureString
@@ -17,28 +19,29 @@ $env:CRM_WRITES_ENABLED = "false"
 python -m backend.clipboard_reconcile gemini-ping
 ```
 
-4. Expected: `{"gemini_reachable": true, "status": "ready"}`. This sends a tiny synthetic JSON prompt to Gemini only, does not open SQLite and does not access the CRM. Start the local backend from this same PowerShell session. Start React in a separate terminal without secrets.
-5. Open a proposal and request its evidence summary, or open a run and request run insights. Read the underlying deterministic observations and independently decide. Provider recommendations cannot execute changes.
-6. Stop the backend and remove the environment variable when finished: `Remove-Item Env:GEMINI_API_KEY`. Close the shell. Restart with a fresh key if needed. Environment variables are still plaintext in the process environment; a password manager is the persistent vault. Do not run under an untrusted OS account.
+The key is passed through the process environment of the backend, not stored persistently. Environment values are plaintext to the process and other suitably privileged local users. Use a trusted machine. Expect `{"gemini_reachable": true, "status": "ready"}`. This is a synthetic generation ping to Gemini only; it does not access the CRM or SQLite. Start the backend in the same terminal, then start the frontend separately as usual.
 
-## Failure handling
-- Not configured: provide a private key and model. Configuration status is not a generation test.
-- 401 or 403: check activation, key permissions and project configuration.
-- 402: paid/prepaid project has unavailable credits. Do not fund or switch to paid billing. Create a distinct Free Tier project/key instead.
-- 404: model is unavailable for the key; check current free-tier model availability.
-- 429: stop, respect the quota and continue reviewing without model assistance. No provider fallback or automatic repeated generations.
-- Timeout, malformed response, unrecognized references: unavailable/invalid status with deterministic underlying evidence; no effects on decisions or writes.
+## 3. Use it
 
-## Technical path
-- `settings.py`: loads local environment; marks key as repr-hidden. No key in HTTP responses, database or client-side bundle.
-- `advice.py`: fixed Google API endpoint, authenticated header, bounded synchronous request, explicit JSON schema and independent validation. Only closed allowlisted classifications, bounded numbers and abstract evidence references enter the payload. When a rule version has been evaluated, run insights may also include its aggregate synthetic regression metrics and past-review agreement counts, with no raw labels, rationale, IDs or rule configuration. Names, addresses, source URLs, notes, financial amounts, IDs and keys are not included. Invalid payload is blocked before network. Valid data is cached by evidence fingerprint, prompt version and model. Model output is advisory and cannot invoke other functions.
-- `__main__.py`: independent `gemini-ping`; optionally `GEMINI_DAILY_DIGEST=true` for the existing daily CLI (default off). Digest failure does not change reconciliation success.
-- `api.py`: local analysis request and retrieval. The frontend uses local REST only and receives no secrets. Evidence summaries and run insights use the existing routes.
-- `.gitignore`: excludes .env files, private config, keys, raw observations, SQLite files and logs. `.env.example` contains blanks only. Do not use `VITE_GEMINI_API_KEY` or equivalent browser-exposed environment names. Public GitHub Actions intentionally run credential-free fixtures.
+In a proposal, choose **Request evidence summary**. In a run, request run insights. Check the original deterministic evidence even if the suggestion sounds confident. An optional daily digest can be enabled privately using `GEMINI_DAILY_DIGEST=true`; it cannot affect run success. When done, stop the service, run `Remove-Item Env:GEMINI_API_KEY` and close the shell.
 
-Free-tier prompts may be used for provider product improvement; only permitted abstract/non-confidential data or synthetic data is suitable. Review Google terms before changes to payload filtering. Billing entitlement is governed by the Google project; the app cannot independently certify a project's free-tier status. Operators must confirm it in AI Studio. If a key is exposed, revoke/rotate it; ignoring a file does not erase Git history.
+## If it fails
 
-## QA evidence
-Synthetic actual-provider checks: authenticated model metadata and JSON generation ping, proposal advice (three validated findings) and run insight (three validated findings), both reused the same cache ID on repeat; zero decisions and executions. A prior prepaid-project key returned HTTP 402; no funds were added. Initial response-shape failures led to explicit schema and non-thought-part handling. Stored results and fallback tests use fictitious data. Real assessment records and keys are not included in this SOP. 
+| Result | What to check |
+|---|---|
+| Not configured | Key AND model are present in the backend environment |
+| 401/403 | Key activation, permissions and project |
+| 402 | Wrong project or unavailable paid/prepaid credits. Do not fund it; use a Free Tier project |
+| 404 | Model is not available to the key |
+| 429 | Free-tier quota reached; wait, use normal evidence and do not loop requests |
+| Timeout / invalid response | Use deterministic evidence; the rest of the application is unaffected |
 
-Controlled learning: an additional live synthetic request produced five valid findings, four linked to learning_metrics. The active rule and decisions were unchanged. The current rule editor displays baseline/candidate metrics locally; run analysis may discuss evaluation patterns, never promote or modify a rule.
+The app cannot certify the project's billing status independently. Confirm free-tier status in AI Studio.
+
+## For developers
+
+[settings.py](../../backend/clipboard_reconcile/settings.py) loads backend environment settings and hides key representation. [advice.py](../../backend/clipboard_reconcile/advice.py) builds the restricted request, uses a fixed Google REST endpoint, validates structured output/evidence references, handles non-thought response parts and caches valid output by evidence, model and prompt version. [api.py](../../backend/clipboard_reconcile/api.py) serves the result to the browser. The CLI `gemini-ping` is independent. Keys never appear in browser variables such as VITE_GEMINI_API_KEY.
+
+Free-tier inputs may be used for provider improvement. Do not send confidential, sensitive or personal data. The current payload uses allowlisted abstract signal values, counts, and aggregate evaluation results, not raw CRM data, names, locations, IDs, notes, URLs or financial amounts. Read [Google's terms](https://ai.google.dev/gemini-api/terms) before changing payload filtering.
+
+[QA evidence](../engineering/LOCKED_SCOPE_QA.md) includes successful tiny synthetic prompts to the configured provider, cached proposal/run results, learning insights and failed response handling. The earlier prepaid-project key returned 402 and was not funded. No paid usage or remote CRM write is part of testing.

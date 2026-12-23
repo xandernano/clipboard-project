@@ -1,33 +1,26 @@
-# Learning roadmap and operating skills
+# Learn the system by changing one small thing at a time
 
-## Purpose and intended audience
-Enable any reviewer, analyst, developer, or maintainer to understand, operate, troubleshoot, explain, and safely modify the reconciliation platform. No prior programming experience is required for operator procedures; technical sections assume basic familiarity with a terminal and Git and teach the specific concepts used.
+The goal is to understand, operate and maintain the application without blindly trusting generated code. Start with business purpose, follow a real function, predict its result, test the prediction, and explain what happened. Practice on invented records or a disposable local database, never the assessment CRM.
 
-## Learning and delivery cycle
-For every work package: identify business need → specify the contract → learn concepts → implement → read code line by line → run checks → intentionally reproduce and repair a failure → explain decisions → commit verified change.
+## Suggested order
 
-| Stage | Core concepts | Practical exercise |
+| Lesson | Learn | Practice |
 |---|---|---|
-| Foundations | Python types, functions, dataclasses, exceptions, modules, configuration | Validate a synthetic facility record |
-| API client | HTTP methods, status codes, JSON, bearer authentication, pagination, retries | Read a mock CRM and handle errors |
-| Scraping | HTML structure, selectors, traversal, normalization | Extract and check a synthetic site |
-| SQL | Tables, keys, constraints, indexes, transactions, SELECT and JOIN | Persist proposals and query pending decisions |
-| Matching | Candidate generation, similarity, deterministic scoring and tie-breaks | Explain evidence and tune a threshold on fixtures |
-| Policy | Pure functions, guards, facility versus account identity | Validate protected ownership transitions |
-| Execution | State machines, approval revisions, timeouts, checkpoints, readbacks | Recover a simulated partial operation |
-| FastAPI | Pydantic schemas, validation, HTTP errors, OpenAPI | Verify an endpoint against a typed frontend fixture |
-| Operations | Git, scheduling, monitoring, tests | Re-run safely and diagnose degraded ingestion |
-| AI learning | Evidence-grounded explanations, human review, benchmark and rule promotion | Evaluate threshold changes without silently modifying policy |
+| [1. Settings and SQLite](P01_FOUNDATION_SOP.md) | Variables, functions, dataclasses, SQL keys and transactions | Initialize a temporary database twice |
+| [2. CRM reads](P02_CRM_READER_SOP.md) | HTTP, bearer authentication, JSON, paging, exceptions | Change an invented account page total and see it rejected |
+| [3. Source, matching and policy](P03_P05_RECONCILIATION_SOP.md) | HTML parsing, normalization, scoring, pure functions, billing logic | Change a match threshold, test the CHOW cases |
+| [4. Pipeline and queries](P06_P07_PIPELINE_SOP.md) | Orchestration, snapshots, hashes, SELECT/JOIN, run health | Re-run unchanged inputs and inspect the proposal count |
+| [5. Decisions, execution and learning](P08_P10_REVIEW_EXECUTION_ADVICE_SOP.md) | Immutable revisions, locks, verification, Gemini and rule versions | Test stale billing, interrupted execution and rule promotion |
+| [6. Local API](../frontend/API_CONTRACTS.md) | REST, Pydantic validation, OpenAPI and errors | Read /health, then test a bad request on isolated data |
+| [7. Frontend](../../frontend/docs/TECHNICAL.md) | TypeScript, React, request and display state | Modify an accent or label and run the frontend tests |
+| [8. Operations](OPERATE_AND_WALKTHROUGH.md) | Git, scheduling, QA, logs and recovery | Explain a small change, break a fixture, fix it and re-run |
 
-## Standard lesson and SOP for every implemented module
-1. **Outcome and scope:** Explain the business action and what the module does not do.
-2. **Nontechnical operator procedure:** State prerequisites, exact workspace controls, expected result, decision criteria, stop conditions, and escalation. Explain technical terms on first use.
-3. **Technical procedure:** Identify actual file path, function/class, callers, inputs/outputs, dependencies, and exact commands. Reference a commit and line ranges when available. Explain consequential code line by line in execution order, including failure branches.
-4. **Safe modification:** Show a small before/after code or configuration example, describe why it changes behavior, and identify what must remain invariant. Provide a no-code route only if a corresponding UI/config control really exists.
-5. **Verification:** Show the exact commands, synthetic inputs, expected output, negative tests, and read-only or mock environment. Record observed results separately from expectations.
-6. **Recovery:** Explain how to stop, revert a local change, recover state, and distinguish failed/partial/applied operations. Never bypass approval or blindly repeat an unknown remote write.
-7. **Teach-back:** Provide comprehension questions, one practice exercise, and a sample answer. Link the requirement, flow, module and test.
-8. **Maintenance:** Record commit, rule version and decision-log reference. Update the SOP when behavior changes.
+## How to study a function
 
-## Walkthrough rehearsal
-Explain source discovery through verified execution. Predict the outcome of a small rule change; locate the actual implementation; change it in a safe environment; test it; inspect the output; explain the trade-offs. Practice both the expected path and a failed/partial execution. Never invent file paths, code lines, controls, or observed results before implementation.
+Read the function signature first: what inputs does it accept and what does it return? Find the caller in the code map. Read the happy path, then the checks that stop it from proceeding. Run the linked tests. Change one invented input and predict the outcome before running again. Revert experimental code after the exercise. Never change a safety check merely to make a test pass.
+
+A passing test is evidence for a specific case, not proof all real accounts are right. Explain the business cost of a false match, a missed match and an uncertain write before promoting a change.
+
+## Practice for a live walkthrough
+
+Start with the reviewer guide, trace one proposal from website to local database to API to screen, then describe what would happen after an eligible approval. Demonstrate a threshold draft or a normalization change on isolated data. Predict the change in outcomes, verify it with tests and look for regressions. The [code map](../engineering/MODULE_REGISTRY.md) helps locate every major rule.

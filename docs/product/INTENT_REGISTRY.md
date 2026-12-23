@@ -1,4 +1,6 @@
-# Intent registry
+# Confirmed intentions
+
+These IDs capture the decisions agreed during the eight design rounds. They are a historical record of intent rather than claims about the current build. See the [decision log](DECISION_LOG.md) for reasons and implementation differences.
 
 | ID | Status | Intent |
 |---|---|---|
@@ -9,12 +11,12 @@
 | INT-005 | Confirmed | Comprehensive reconciliation workspace |
 | INT-006 | Confirmed | AI explanations, secondary evidence, recommendations and controlled learning |
 | INT-007 | Confirmed | Graded core plus selected production-quality differentiators |
-| INT-008 | Confirmed | Backend authored, explained and verified here |
+| INT-008 | Confirmed | Build and explain the backend with verified code and tests |
 | INT-009 | Confirmed | Frontend implemented by separate collaborator |
 | INT-010 | Confirmed | Exhaustive contract-driven frontend specification |
 | INT-011 | Confirmed | Public repository with sanitized records |
-| INT-012 | Confirmed | User learns and can modify every backend module |
-| INT-013 | Confirmed | Contract-first bounded development and independent QA |
+| INT-012 | Confirmed | Teach operators and developers how to understand and safely change the backend |
+| INT-013 | Confirmed | Agree interfaces before implementation; keep work small and independently test it |
 | INT-014 | Confirmed | Explicit human authorization for every CRM mutation |
 | INT-015 | Confirmed | Modular Python/FastAPI, Pydantic, SQLite with direct sqlite3 SQL, HTTPX, Beautiful Soup, RapidFuzz and Pytest |
 | INT-016 | Confirmed | TypeScript React/Vite frontend, generated types from application OpenAPI |
@@ -36,7 +38,7 @@
 | INT-032 | Confirmed | Local modular architecture, direct SQL transactions, typed REST contracts, consistent errors, durable run state, restricted local origins and backend-only secrets |
 | INT-033 | Confirmed | Configurable daily read-only schedule, common scoped run pipeline, run-health gates, SQL analytics, Gemini advisory digest and safe recovery |
 
-Exact signal weights, numerical thresholds and source field mappings remain subject to fixture calibration and source-contract verification; architecture is confirmed.
+Actual default settings and implementation choices are described in the [matching guide](MATCHING_SPEC.md) and [QA record](../engineering/LOCKED_SCOPE_QA.md). Upstream mutation compatibility remains unverified.
 
 ## Change control
-Append dated decisions and rationale to DECISION_LOG; do not silently convert proposals into confirmed choices. Map changed intentions to requirements, flows, modules and acceptance tests.
+Append dated decisions and rationale to the [decision log](DECISION_LOG.md); do not silently convert proposals into confirmed choices. Map changed intentions to requirements, flows, modules and acceptance tests.

@@ -1,34 +1,41 @@
-# Business rules — confirmed public specification
+# Decide what should happen to an account
 
-Purpose: reconcile ownership and account attributes safely while preserving commercial history. Rules are deterministic and apply before any proposed operation and again where relevant immediately before execution. Source-specific field mappings, status enum spellings and private integration material must remain outside public docs.
+These are the business rules the Python planner uses before any reviewer is asked to approve. A high match score never overrides a financial or safety rule.
 
-## Classification and policy ordering
+## Choose the right action
 
-| Outcome | Evidence | Proposed operation |
+| Situation | Proposed action | Why |
 |---|---|---|
-| Correct match | Resolved identity; fields and ownership agree | No mutation |
-| Correction | Resolved identity and verified field discrepancy | Change only supported fields, preserving unrelated data |
-| Direct ownership correction | Different supported parent and no financial protection | Re-parent same account, preserving its remaining history |
-| Missing account | Complete relevant search rules out plausible existing identity | Create facility account |
-| Duplicate | Strong evidence of same commercial identity, excluding legitimate historical accounts | Recommend surviving account; link duplicate and retire losing copy using the supported lifecycle mechanism |
-| Absent listing | Verified source coverage and absence; no unresolved rename/identity alternative | Propose uncertainty/review status if absence alone; retire only with sufficient evidence. Do not infer closure from listing absence |
-| Protected ownership transition | Correct parent differs and both validated billing-protection predicates are true | Preserve historical account, create current successor under correct parent, link old account to it |
-| Ambiguous | Missing/conflicting evidence or unresolved candidates | Investigation; no authoritative mutation until resolved |
+| Source and CRM agree | No change | Leave correct accounts alone |
+| Same facility, outdated supported fields | Update only the differing fields | Preserve the existing account and history |
+| Same facility, wrong parent | Move the existing account if billing permits; otherwise split | Parent governs sales ownership, but billing must be preserved |
+| Listed facility with no plausible current account | Create a new account | Avoid duplicates by searching across all parents first |
+| Multiple records for the same facility | Keep the supported survivor; mark the losing duplicate Inactive and link it to the survivor | Preserve history; never delete or merge |
+| CRM child missing from complete listing | Set Needs Review and append an explanatory note | Absence is evidence to investigate, not proof of closure |
+| Conflicting identities or uncertain billing | Ambiguous, review required or blocked | Do not turn missing facts into a mutation |
 
-1. Validate relevant source completeness and CRM evidence. A targeted or failed crawl cannot justify full-operator absence claims.
-2. Resolve physical identity; separate current, historical and duplicate commercial records.
-3. Evaluate ownership discrepancy and required financial-protection predicates.
-4. For a change of parent, evaluate verified revenue-history and outstanding-balance conditions. If both predicates are true, create a successor and link the existing historical account; do not re-parent, retire, or edit unrelated attributes on that historical account. If either condition is false and both required inputs are valid, direct re-parenting is eligible. Missing, invalid or unavailable required billing data blocks the parent change. Re-read immediately before execution; material changes invalidate existing approval.
-5. Identify supported remaining field corrections. Group compatible changes affecting one account into one coherent proposed operation group where safe. Keep protected ownership multi-step actions explicit. Do not create competing writes.
-6. For duplicates, prefer the legitimate current surviving account considering evidence, commercial history and relationships; unresolved or financially conflicting candidates need review. Never use same address alone as proof of commercial duplication.
-7. Generate precise evidence, revision, expected preconditions and allowed operations. Only explicit human authorization of an eligible immutable revision permits guarded execution. Rejection is a recorded decision without a write.
-8. Revalidate, execute with checkpoints, read back, and record verified or partial outcomes. Unknown outcome requires inspection, not blind retry.
+## Change of ownership (CHOW)
 
-## Nontechnical review procedure
-Review original and canonical evidence, proposal type, exact before/after changes, proposed survivor where applicable, historical account links, financial eligibility and conflicts. Do not approve unsupported conclusions. If another candidate or field value is needed, manually enter only permitted proposed values with evidence/rationale and submit a revision for fresh validation and a new decision. This does not alter the source observations or CRM. Billing/system fields and protected/predecessor relationships cannot be edited directly; ownership selections must use valid account references and policy. If the system lacks billing evidence or source coverage, stop the affected action and investigate. An AI recommendation is not authorization.
+Outstanding AR means accounts receivable: the amount still owed. Lifetime revenue is the account's historical business with the company.
 
-## Advisory AI separation
-Gemini may analyze permitted evidence independently, flag inconsistencies and possible overlooked candidate conflicts, explain alternatives and risks, suggest reviewer actions or investigation questions, summarize runs, and assist controlled evaluation of historical decisions. Its opinions are labeled advisory and do not create authoritative resolved identities, classifications, eligibility, approvals, CRM mutations, rule edits or promotions. Keep the deterministic policy result visible beside AI advice; disagreement is a reason for human review, not automatic override. Free-tier input restrictions and deterministic fallback apply.
+| Lifetime revenue | Outstanding AR | Parent-change rule |
+|---|---|---|
+| Positive | Positive | **Keep the old account exactly as it is except the required successor link.** Create a new account under the correct parent, then link the old one to the new ID. |
+| Known zero | Any, including unknown | Direct move is allowed by this billing rule |
+| Any, including unknown | Known zero | Direct move is allowed by this billing rule |
+| Unknown | Positive or unknown | Block until billing is known |
+| Positive | Unknown | Block until billing is known |
 
-## Technical acceptance (planned)
-Fixtures cover correct account, supported field correction, missing account with whole-population search, true duplicate, historical successor versus duplicate, uncertain absence, strong retirement evidence, both true financial predicates, each false predicate, missing required financial input, changed billing between review and execution, and compatible grouped changes. Verify no write during proposal generation or AI assistance; no protected historical attribute edits other than the required successor relationship; no competing authorized field ops. Source-specific exact predicates, API fields, and payloads will be verified against authorized integration material.
+All values are validated. Negative, malformed or missing amounts are treated as unknown rather than zero. Even a direct move needs sufficient identity evidence, a human approval and fresh account data.
+
+The CRM's `chow_current_account` field stores the successor link; the application calls this `successor_id` internally. In a duplicate resolution the CRM's `duplicate_of_account` field points to the surviving account (internal `duplicate_id`). Do not mark a legitimate historic predecessor as a duplicate. A possible losing copy with protected or unknown billing remains under review.
+
+## Review it
+
+Compare the original website and CRM fields, billing values, candidate alternatives and exact operation list. Check the proposed survivor in duplicate cases. Correct a supported field or choose a better candidate with a reason if needed, then review the new revision. Reject a genuinely unsupported change. Do not treat a model recommendation as approval.
+
+## Where the rule lives
+
+[policy.py](../../backend/clipboard_reconcile/policy.py) contains the pure planning functions `protected`, `facility_plan`, `duplicate_plan` and `absence_plan`. They return operations and reasons, not network writes. [execution.py](../../backend/clipboard_reconcile/execution.py) rechecks approved preconditions. [test_reconciliation_core.py](../../tests/test_reconciliation_core.py) and [test_review_execution.py](../../tests/test_review_execution.py) exercise billing and write safety.
+
+Requirements: R05, R06, R08, R09, R24. See [matching](MATCHING_SPEC.md), [execution](EXECUTION_SPEC.md) and the [review guide](../../frontend/docs/PROCEDURES.md).

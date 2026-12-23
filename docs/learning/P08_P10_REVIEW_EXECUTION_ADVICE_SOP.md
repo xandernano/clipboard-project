@@ -1,16 +1,28 @@
-# Review, protected execution, advisory and rule control SOP
+# Lesson 5 — Decisions, safe writes and rule learning
 
-## Review
-Open the Queue and review the evidence and exact revision. Choose an alternative observed account or edit allowed fields with a rationale to generate a fresh revision. No CRM fields are changed by editing proposals. Select only explicit revisions for bulk approval. Rejection is retained locally. Do not approve while the assessment write restriction remains in place.
+## Operate without writing
 
-## Execution code
-`review.py` checks the active revision against complete run coverage, checks immutable decision uniqueness, and records explicit human decisions in SQLite. `execution.py` acquires a resource lock, creates local operation intents, reads current account data and compares it to approved preconditions. The protected transition must create a new account and link the old account to its successor without changing its other fields. Unknown or changed billing blocks a write. Every remote operation is read back; an uncertain outcome holds the lock for manual investigation. There is no automatic mutation retry. The remote client is disabled unless explicitly enabled via a private environment variable. Automated tests use FakeWriter; no live mutation contract has been exercised.
+Follow the [reviewer guide](../../frontend/docs/PROCEDURES.md). Inspect a proposal and its exact revision. Keep writes disabled for QA. Learn from the isolated tests: a rejected item records a decision but sends no remote mutation, and an edited proposal requires new authorization.
 
-## Advisory
-`advice.py` uses only the Gemini REST API with a privately configured free-tier key and model. It sends abstract evidence signals and aggregate counts, not account names, addresses, notes, CRM credentials or billing amounts. Output must have the required structure and refer to supplied evidence identifiers; otherwise it is unavailable or invalid. Suggestions have no authority and cannot approve changes. The key and model must be supplied locally. Live provider availability and billing-tier eligibility have not been verified with a real key. Consult https://ai.google.dev/gemini-api/docs/api-key and https://ai.google.dev/gemini-api/docs/pricing before connecting a free-tier project.
+## Trace the code
 
-## Rules and learning
-`rules.py` versions configurable matching thresholds, compares a draft against a small synthetic regression set, and separately reports historical review agreement. Reviewer decisions are not treated as true identity labels. Promotion requires a passing evaluation, an unchanged active baseline and an explicit rationale. The small regression set is a smoke check, not a calibrated accuracy claim.
+[review.py](../../backend/clipboard_reconcile/review.py) checks the latest run, current revision and existing decisions. `decide` opens a transaction, checks write availability and eligibility, inserts a decision and outcome feedback, then commits. Any exception rolls back. `revise` validates allowed fields, alternatives and rationale, re-runs policy and inserts a new revision. Old evidence stays intact.
 
-## Exercise
-Run the isolated tests. Change a fake account's AR after an approval and predict why the writer receives no calls. Force the second protected transition operation to fail and inspect the recovery lock and verified first step. Change a rule threshold, evaluate, and inspect the new rule version. Practice explaining an unknown billing value and a source-count drop. Never test these against the assessment CRM.
+[execution.py](../../backend/clipboard_reconcile/execution.py) handles only authorized work. `execute` checks the decision, obtains a resource lock, fetches fresh account state, persists intent and step outcomes, and checks remote readback using `verify_fields`. `RemoteWriter` is the separate upstream mutation transport. Read the function's exception path: a partial or unknown outcome stops and leaves recovery evidence rather than blindly retrying.
+
+[advice.py](../../backend/clipboard_reconcile/advice.py) builds restricted abstract evidence, validates it in `safe_data`, requests a structured Gemini response in `analyze`, validates references and caches valid results. No execution function is exposed to the provider. [Gemini setup](GEMINI_CONNECTION_SOP.md) explains secret management.
+
+[rules.py](../../backend/clipboard_reconcile/rules.py): `draft` validates settings; `evaluate` compares both versions on labeled invented cases; `promote` checks the current active version, passing evaluation ID and rationale before switching versions in a transaction. Historical decisions are diagnostic feedback rather than labels.
+
+## Practice the risks
+
+Run these from the repository root:
+
+```sh
+python -m unittest discover -s tests -p "test_review_execution.py" -v
+python -m unittest discover -s tests -p "test_advice_rules.py" -v
+```
+
+Open the fake writer in the first test file. Predict what happens if billing changes after authorization, or the second operation of a protected transition fails. See why the original account must not be moved and why the next operation must stop. In the second test file, investigate invalid model evidence references and the rule promotion checks. If you change a test fixture, restore it and re-run.
+
+A successful model request does not authorize an operation. A passing candidate evaluation does not promote a rule. A successful write response does not verify a CRM result. Explain each distinction in your own words.

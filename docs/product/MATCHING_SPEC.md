@@ -1,24 +1,31 @@
-# Entity resolution specification — confirmed architecture
+# How the application matches a facility
 
-Purpose: establish whether an external location and a CRM commercial account refer to the same physical facility. This is the matching portion of existing R03/R04/R06/R07/R26, F05/F07/F08/F09, M05/M08/M09. It is not a new feature. Numeric weights, thresholds and schema are pending fixture calibration and authorized source discovery.
+A name can change and two facilities can share a city. A street address can also be stale. Matching compares multiple signals before suggesting which CRM account belongs to a physical facility.
 
-## Operator procedure
-1. Open the facility or proposal and compare the original name, location and address on both sources.
-2. Review the candidate ranking and plain-language reason. Expand signal details to inspect normalized values, agreements, unknowns and contradictions.
-3. Review historical accounts and alternate candidates. A shared physical address alone does not prove that commercial accounts should be merged or retired.
-4. If evidence is insufficient or alternatives are close, do not treat the suggestion as resolved. Select an alternative only if supported; create a revised proposal and submit it for fresh validation and review.
-5. Review identity, ownership and proposed-change evidence separately. Hard execution eligibility never follows from a high score alone. AI explanations are advisory.
+## Read the evidence
 
-## Technical flow
-- F05: canonicalize names and addresses with deterministic normalization while preserving original values and provenance; represent missing values separately from mismatches.
-- F07: retrieve potential facility accounts across all CRM parents rather than limiting to the expected operator. Corporate parent records are not facility candidates. Use existing historical relations as context, not as automatic duplicates.
-- F08: compute individual versioned signal scores (name, street address, city, state, ZIP; care offerings as supporting evidence only where available), identify missing and contradictory evidence; rank candidates deterministically. Do not pretend correlated geographic fields are independent evidence or score a missing pair as a match.
-- Strong location conflicts and close candidate alternatives are unresolved pending stronger evidence/human adjudication. Define scoring and tie handling in configuration and verify against fixtures, not a model-generated answer.
-- F09: return identity outcome and evidence to classification. Ownership evidence and change evidence/confidence are separately derived; billing/authorization policy belongs to M10/M13, never scoring.
-- F13: Gemini may explain permitted abstract or synthetic evidence; it does not determine scores, select candidates or authorize actions.
+Open a proposal and compare name, street, city, state and ZIP. Look at other accounts considered and at conflicting or missing evidence. Ownership, proposed field changes and billing are separate questions. A strong identity ranking does not prove that a parent update is permitted. If two accounts remain plausible, investigate or select a supported alternative; do not guess.
 
-## Acceptance fixtures (planned)
-Equivalent address variants; rebranded name at same address; candidate under wrong operator; same name at clearly different address; missing street; competing close candidates; historical protected account and successor; genuine duplicate commercial record; distinct facilities with shared geography; unchanged repeat run with fixed rule version. Verify expected candidate sets, evidence signals, conflict flags and deterministic rankings, not just a final score.
+## How scoring works
 
-## Safe modification
-Nontechnical analyst: use the proposed rule workspace to draft a weight/threshold change, validate, run fixture tests, compare outcomes and explicitly promote only after review. Technical maintainer: exact module location, config field names, code excerpts and commands will be documented after implementation. Hard policy gates cannot be disabled by matching configuration. No new algorithm or infrastructure is required beyond the existing scope.
+[matching.py](../../backend/clipboard_reconcile/matching.py) normalizes capitalization and common address abbreviations, retaining the originals in local snapshots. It searches across CRM parents and orders candidates by score and then stable account ID.
+
+Default `MatchRules`:
+
+| Signal | Weight |
+|---|---:|
+| Exact normalized street | 0.45 |
+| Name similarity (SequenceMatcher) | 0.20 |
+| Exact city | 0.13 |
+| Exact state | 0.10 |
+| Exact five-digit ZIP | 0.12 |
+
+The weighted sum is a ranking score, **not a probability**. Exact street/city/state supplies strong physical evidence and a score floor of 0.88. Strong name plus city/state with ZIP or exact name supplies a floor of 0.79. The defaults require a strong signal and threshold 0.79; name-similarity threshold is 0.90 and near-tie margin 0.10. Values are adjustable in the versioned rule editor, but corroboration rules still apply.
+
+Missing fields add no positive evidence. Conflicting available location fields are flagged. The resolver avoids choosing inactive duplicates or linked historic predecessors as current. For same-address candidates it prefers the surviving record with greater outstanding AR, then revenue, score and ID; the policy checks whether a losing copy can actually be marked inactive. Plausible alternatives and near ties can produce an ambiguous proposal instead of a false creation.
+
+## Change it safely
+
+Open Advice and rules, create a draft, change one threshold or weight, and explain why. All weights must sum to 1. Run evaluation and compare baseline/candidate results. Only explicit promotion of a passing, current evaluation changes the active setting. Practice in a separate local test database. Hard billing and authorization rules are not editable here.
+
+For a code example and a test exercise, see [scraping and matching lesson](../learning/P03_P05_RECONCILIATION_SOP.md). Seven invented regression cases help catch basic errors; they do not measure real-world accuracy. Requirements: R03, R04, R06, R26.

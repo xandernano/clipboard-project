@@ -1,19 +1,40 @@
-# Clipboard Project — Ownership Reconciliation
+# Ownership Reconciliation
 
-A reusable ownership reconciliation workspace: website census, read-only CRM snapshot, deterministic matching, proposal review, protected execution, observed history, operational analytics, and optional Gemini advisory analysis.
+A local web application that helps sales operations teams keep facility ownership and CRM accounts in sync. It compares an operator's public location listings with CRM records, explains differences, and lets a person review each suggested change before anything is written back.
 
-## Run locally (Windows PowerShell)
+## Start here
 
-From the repository root, install Python 3.12+ and Node, then:
+| I want to... | Read this |
+|---|---|
+| Start and use the application | [Setup below](#run-the-application), then the [reviewer guide](frontend/docs/PROCEDURES.md) |
+| Understand why it works this way | [Product overview](docs/product/MASTER_PRODUCT_INTENT.md) |
+| Learn or change the code | [Learning path](docs/learning/LEARNING_ROADMAP.md) |
+| Set up optional Gemini analysis | [Gemini setup](docs/learning/GEMINI_CONNECTION_SOP.md) |
+| See what was tested and what remains | [QA results](docs/engineering/LOCKED_SCOPE_QA.md) |
+| Follow the original design decisions | [Decision log](docs/product/DECISION_LOG.md) and [documentation directory](docs/README.md) |
+
+## How it works
+
+1. Read all facility listings and the CRM account census.
+2. Compare names and addresses, look for ownership changes, duplicates and missing listings.
+3. Save evidence and suggested changes to a local SQLite database.
+4. Let a reviewer inspect, correct, approve or reject an exact proposal. Only an authorized, eligible approval can start CRM write-back.
+5. Check the CRM again after each authorized write and record the result. Tomorrow's run remembers previous decisions.
+
+## Run the application
+
+Requirements: Python 3.12, Node.js 24, and authorized access to the operator website and CRM. Use two terminals. These instructions use Windows PowerShell; the [operations guide](docs/learning/OPERATE_AND_WALKTHROUGH.md) explains daily use and the terminal commands.
+
+**Terminal 1 — Python service** (from the repository root)
 
 ```powershell
 python -m pip install -r requirements.txt
-$env:CRM_API_BASE_URL = "YOUR_PRIVATE_CRM_API_BASE"
+$env:CRM_API_BASE_URL = Read-Host "Private CRM API base URL"
 $crmSecret = Read-Host "CRM API token" -AsSecureString
 $env:CRM_API_TOKEN = [System.Net.NetworkCredential]::new("", $crmSecret).Password
 Remove-Variable crmSecret
-$env:OPERATOR_NAME = "YOUR_OPERATOR_NAME"
-$env:OPERATOR_SOURCE_URL = "YOUR_OPERATOR_WEBSITE"
+$env:OPERATOR_NAME = Read-Host "Operator name"
+$env:OPERATOR_SOURCE_URL = Read-Host "Operator website URL"
 $env:CRM_WRITES_ENABLED = "false"
 python -m backend.clipboard_reconcile crm-ping
 python -m backend.clipboard_reconcile crm-census
@@ -21,7 +42,9 @@ python -m backend.clipboard_reconcile run
 python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765
 ```
 
-In a second terminal:
+Check each command succeeded before continuing. A successful reconciliation prints a run ID. The application stores local state in `state/reconciliation.sqlite3` by default. The example environment file is a reference, not a file that Python loads automatically.
+
+**Terminal 2 — Web interface** (from the repository root)
 
 ```powershell
 cd frontend
@@ -29,19 +52,21 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The normal application reads the local API, not sample data. Do not commit environment variables, tokens, database files, or snapshots. The backend is intended for single-user loopback operation only.
+Open [http://localhost:5173](http://localhost:5173). The frontend reads the local Python service at port 8765; it does not substitute sample records if the backend is unavailable.
 
-## Safety
-The run command reads the website and CRM and writes only local SQLite state. CRM mutations are blocked by default. Do not enable CRM writes until independently validating mutation response formats and reviewing the assessment authorization. All decisions are revision-specific; protected account transitions preserve billing identity. Rejection is remembered. Incomplete website coverage blocks approvals. Uncertain remote writes require manual reconciliation and cannot be automatically retried.
+## Work safely
 
-## Scheduling and checks
-`ops/daily.cron.example` is a non-installed daily read-only schedule. Set private environment variables in the scheduler's runtime environment. Run `python -m unittest discover -s tests -v`, then `npm test` and `npm run build` from frontend. GitHub Actions tests against isolated fixtures and the local service; no CRM or Gemini credentials are needed.
+- Keep CRM writes disabled during setup, QA and rehearsal. A run reads the source and CRM and changes only local state. With writes disabled, approval requests are refused.
+- A facility with historical revenue **and** positive outstanding accounts receivable must keep its old account and parent; a new current account is linked to it. Unknown required billing data blocks an unsafe ownership move.
+- A missing listing is not proof of closure. Incomplete website coverage cannot justify absence changes.
+- Keep API keys, private URLs, database files and raw observations out of public Git. This service is intended for a single person on localhost, not public hosting.
 
-## Evidence and learning
-See docs/learning and docs/engineering for design decisions, SOPs, code walkthroughs, acceptance checks and the QA checkpoint. The Gemini integration is optional; only configure a free-tier key/model privately. It provides evidence findings and recommendations, not decisions. Rule changes require a benchmark and explicit promotion.
+## Test and schedule
 
-## Scope and status
-The source census, CRM reader, local pipeline and read-only frontend were validated using actual observations in private local state. The CRM mutation implementation is tested using an isolated adapter only; no live approval or write occurred. Previous browser-to-service QA passed; see the latest acceptance audit for provider and remaining workflow verification. The assessment requires a separate authorized review session and CRM correction after validation.
+From the root: `python -m unittest discover -s tests -v`. From `frontend`: `npm test`, then `npm run build`. [GitHub Actions](https://github.com/xandernano/clipboard-project/actions) also checks browser interactions, accessibility, responsive layouts and local API transport. The tests use isolated invented records, not the assessment CRM.
 
-## Gemini setup and current QA
-Follow [Gemini connection and secrets SOP](docs/learning/GEMINI_CONNECTION_SOP.md) for a private masked key prompt and independent generation ping. Do not enable paid billing. See the [current locked-scope acceptance audit](docs/engineering/LOCKED_SCOPE_QA.md) and [documentation index](docs/README.md) for verified and remaining work.
+The [daily schedule example](ops/daily.cron.example) shows how to run read-only reconciliation every morning. It is not installed or enabled. Set credentials privately in the scheduler's environment.
+
+## Current status
+
+The live source and CRM were read privately; local reconciliation, the UI and the optional Gemini connection were tested. Write-back was rehearsed with an isolated writer only. **No assessment CRM changes have been made during development or QA.** Actual remote write compatibility and the final reviewer-approved correction remain separate release steps. See the [QA record](docs/engineering/LOCKED_SCOPE_QA.md) for the evidence and limits.

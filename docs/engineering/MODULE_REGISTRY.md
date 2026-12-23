@@ -1,33 +1,24 @@
-# Module registry
+# Code map
 
-Proposed logical Python modules in one deployable app; names are not frozen file paths yet.
+Open any file in the table to see how a business action is implemented. The M numbers are the original design-module IDs, retained so requirements and tests can be traced. Several logical modules share a physical Python file; they are not separately deployed services.
 
-| Module | Responsibility | Flow |
+All paths below live under `backend/clipboard_reconcile/`.
+
+| Modules | File | Responsibility and key functions |
 |---|---|---|
-| M01 Configuration | Settings, credentials, operator config, rule versions | F01,F26,F29 |
-| M02 CRM client | Auth, pagination, transport and response validation | F04,F15–F19 |
-| M03 Operator adapter | Source-specific discovery/extraction contract | F02,F03,F26,F30 |
-| M04 Scraper | Crawl, coverage and parsing | F02,F03 |
-| M05 Normalization | Canonical names/addresses/offerings; preserve raw values and transformation evidence | F05 |
-| M06 Persistence | SQLite schema, transactions, constraints | F11,F14,F19 |
-| M07 Snapshots | Source/CRM provenance and observed history | F03–F06,F20 |
-| M08 Entity resolution | Cross-parent facility candidates, versioned deterministic weighted signals, unknown/conflict flags, ranked alternatives and historical account context | F07,F08 |
-| M09 Change detection | Compare canonical source, CRM and history | F09 |
-| M10 Policy | Deterministic classification and policy precedence; ownership and billing gates; compatible operation groups | F10,F15 |
-| M11 Proposals | Operation groups, validated alternative candidate/manual field revisions, fingerprint | F11,F28 |
-| M12 Decisions | Immutable revision authorization, decision fingerprint suppression, individual/selected-bulk decisions | F14,F27 |
-| M13 Execution | Guarded writes, freshness and concurrency checks, durable checkpoints, remote readback and authorized recovery | F15–F19 |
-| M14 AI | Gemini free-tier only: bounded request, structured evidence-grounded secondary/conflict analysis, recommendations, digest, safe trace and non-model fallback | F13 |
-| M15 Learning | Reviewer feedback vs validated labels, rule drafts, benchmark/regression comparison and explicit version promotion | F23,F29 |
-| M16 Run health | Coverage gates and anomalies | F06 |
-| M17 Analytics | SQL reporting and trends | F21 |
-| M18 Audit | Immutable event history and verification | F19,F20,F31 |
-| M19 Application API | Typed request/response contracts | F24 |
-| M20 Orchestration | Scoped runs and scheduling | F22,F25,F30 |
+| M01 | [settings.py](../../backend/clipboard_reconcile/settings.py) | `Settings.from_env`: private configuration |
+| M02 | [crm_reader.py](../../backend/clipboard_reconcile/crm_reader.py) | `CrmReader.all_accounts`: identity and complete paging; `parse_account`: normalized observations |
+| M03, M04 | [scraper.py](../../backend/clipboard_reconcile/scraper.py) | `Page`, `parse_detail`, `scrape`: supported website discovery, extraction and coverage |
+| M05, M08 | [matching.py](../../backend/clipboard_reconcile/matching.py) | `norm`, `street`, `candidate`, `rank`, `resolve`: evidence and match ranking |
+| M06 | [database.py](../../backend/clipboard_reconcile/database.py) | `initialize_database`: schema and atomic initialization; `connect_database`: safe connection |
+| M07, M11, M16, M18, M20 | [reconciliation.py](../../backend/clipboard_reconcile/reconciliation.py) | `run_reconciliation`: reads, run checks and local state; `persist_proposal`: stable proposal revisions; `audit`: events |
+| M09, M10 | [policy.py](../../backend/clipboard_reconcile/policy.py) | `facility_plan`, `duplicate_plan`, `absence_plan`, `protected`: proposed actions and hard billing gate |
+| M12, M11 | [review.py](../../backend/clipboard_reconcile/review.py) | `current`, `decide`, `revise`: exact revision checks and explicit human decision |
+| M13 | [execution.py](../../backend/clipboard_reconcile/execution.py) | `execute`, `verify_fields`, `RemoteWriter`: guard, write and readback, stop on uncertainty |
+| M14 | [advice.py](../../backend/clipboard_reconcile/advice.py) | `safe_data`, `ping`, `analyze`: restricted Gemini requests, validated advice and fallback |
+| M15 | [rules.py](../../backend/clipboard_reconcile/rules.py) | `draft`, `evaluate`, `promote`: version control and test evaluations |
+| M07, M17, M18 | [queries.py](../../backend/clipboard_reconcile/queries.py) | `active_revisions`, `proposal_view`, `timeline`: SQL-backed views and observed history |
+| M19 | [api.py](../../backend/clipboard_reconcile/api.py) | `create_app`: typed HTTP routes, local errors, configuration and analytics |
+| M20 | [__main__.py](../../backend/clipboard_reconcile/__main__.py) | `main`: command-line entry for configuration, reads, run and daily digest |
 
-Each module package will define inputs, outputs, allowed edits, dependencies, tests, risks, and handoff artifacts. No service can bypass M12/M13 to write to CRM.
-
-## Implementation status
-P01 foundation implements the settings portion of M01 and versioned local schema initialization/base connection portion of M06. Remaining M01/M06 service config models, repositories and queries are not implemented yet. Other modules remain planned.
-
-P02: M02 read-only transport, account pagination and normalization implemented and tested offline. M19 local /health implemented; other endpoints remain planned. The CRM writer is not present.
+The [SQL schema](../../contracts/schema.sql) and [API contract](../../contracts/openapi.json) describe stored and exchanged data. The [frontend code guide](../../frontend/docs/TECHNICAL.md) traces the browser side. Start with the [learning roadmap](../learning/LEARNING_ROADMAP.md) to work through the implementation in order.

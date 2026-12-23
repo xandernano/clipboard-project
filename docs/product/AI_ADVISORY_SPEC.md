@@ -1,15 +1,30 @@
-# Gemini advisory intelligence and controlled learning — confirmed
+# Gemini evidence assistance and controlled learning
 
-Scope: existing M14/M15, R17/R18/R26, F13/F23/F29. One provider only: Gemini Developer API free tier. No paid billing, alternative API, local model, vector database, RAG or fine-tuning.
+Gemini helps an analyst read the evidence faster. Python still computes matches, classifications, eligibility and intended operations; only a human can decide or change an active rule.
 
-## Nontechnical SOP
-Open a proposal; inspect deterministic evidence first. Request an advisory analysis if available. Compare explanations, contradictions, alternative candidates, risk flags, suggested reviewer action and investigation questions with actual evidence. Disagreement means review; AI never selects or approves on the reviewer's behalf. On unavailable, blocked, invalid or rate-limited analysis, continue using deterministic explanations. Daily digest summarizes permitted run patterns; do not infer unavailable details.
+## What it helps with
 
-## Technical contract (conceptual)
-Prepare and validate minimal permitted non-sensitive, non-confidential, non-personal input or synthetic fixture. Never submit private CRM records, credential values, financial data or confidential assessment information to unpaid API. Use a configured currently eligible free-tier model, local backend API key, bounded timeout/request limits and versioned prompt. Verify official docs at implementation; no paid billing is authorized. Request typed structured output: evidence-linked findings, contradictions, alternative comparisons, recommendation (approve/reject/investigate/consider alternative as advisory only), rationale, uncertainty and questions. Validate schema, allowed recommendation values and references to evidence supplied. Unsupported claims are unverified and never used as authoritative evidence. Reject invalid output. Cache valid responses for matching evidence fingerprint/prompt/model version; store safe trace metadata and permitted output, not prohibited payload. No write credentials or execution tool exposed to model. Missing key, denied data, timeout, unavailable quota or invalid response returns deterministic non-model evidence explanation and status. No local model fallback.
+- Analyze permitted evidence signals and identify contradictions or other possible matches.
+- Explain risks, suggest investigation questions and recommend reviewer actions.
+- Summarize a run's patterns and optionally generate a daily digest.
+- Discuss historical decision patterns and aggregate rule evaluation results.
 
-## Controlled learning
-Persist reviewer outcomes and revisions as feedback; distinguish human decisions from validated reference labels. Review patterns offline via deterministic metrics and permitted Gemini analysis; candidate threshold/weight version is a draft, not an automated policy. Evaluate against versioned labeled fixtures and regression scenarios; compare candidate vs active metrics and cases, record results and explicit human approval/rejection of promotion. Hard policy/authorization gates cannot be edited. Preserve previous versions.
+A recommendation is advice, not a decision. It might be wrong or incomplete. Compare it with the actual records and the deterministic plan. If unavailable, use the normal evidence view. No alternate or local model is used.
 
-## Planned tests
-Use a fake provider for deterministic schema/evidence validation, cache/version behavior, missing key, unsafe payload, malformed response, timeout and quota failures. Run one real permitted synthetic Gemini free-tier request when an authorized key is configured; verify actual output and report honestly. Check no matching or mutation depends on provider. Test feedback/label distinction, regression results and human promotion. Actual file paths, line references, commands and code examples will be added after implementation.
+## Privacy and reliability
+
+Only the Gemini Developer API free tier is supported. The local backend sends a restricted set of abstract signals, counts, evidence references and permitted aggregate metrics. Names, locations, private URLs, identifiers, notes, account billing amounts and keys do not enter the request. Calls use time limits and a structured response schema. Returned references must identify evidence supplied in the request. Cache matching valid output by evidence, prompt and model version; invalid or unavailable results never block core review.
+
+[advice.py](../../backend/clipboard_reconcile/advice.py) implements these safeguards. [Set up Gemini](../learning/GEMINI_CONNECTION_SOP.md) privately. Synthetic requests to the real provider passed; free-tier status must be confirmed in the configured Google project.
+
+## How learning works
+
+1. Record human review outcomes as feedback, not automatically correct labels.
+2. Draft a versioned threshold or weight change with reasons.
+3. Evaluate the candidate and current version on labeled invented cases. Compare precision (how many predicted matches are correct) and recall (how many known matches were found).
+4. Inspect historical review agreement separately. Optional run insights may discuss aggregate evaluation patterns.
+5. Explicitly promote only a passing, current evaluation. Keep the earlier version and audit record.
+
+The benchmark is small; it supports regression testing, not a calibrated accuracy claim. No AI output changes matching settings, promotes a rule, selects a record authoritatively, approves or writes. No extra providers, paid usage, training, retrieval infrastructure or vector database are in scope.
+
+See [rules.py](../../backend/clipboard_reconcile/rules.py), [tests](../../tests/test_advice_rules.py) and [QA](../engineering/LOCKED_SCOPE_QA.md). Requirements R17, R18, R26.

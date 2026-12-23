@@ -1,23 +1,18 @@
-# AI coding and verification protocol
+# How development work was directed and checked
 
-## Work package template
-- Package ID, linked intent/requirement/flow, owner and permitted paths
-- Problem, input/output contract, examples and explicit non-goals
-- Dependencies and interfaces that must not be changed unilaterally
-- Failure modes and acceptance criteria
-- Tests to write and commands to run
-- Handoff: changes, rationale, test output, limitations and open questions
+AI tools were used as coding collaborators. They do not replace the maintainer's judgment. Each task is limited by the already agreed scope and uses invented data unless a private read-only check is expressly authorized.
 
-## Execution rules
-Read the authoritative specifications first. Do not fabricate results or infer unresolved business policy. Use synthetic data; never include secrets, private records or assessment materials in prompts or committed fixtures. Verify every AI-generated change against the contract. Record agent scope and prompts (sanitized) and meaningful review findings. Independent verification must reject unsupported claims. Integrate only after tests pass or exceptions are explicitly documented.
+## Before changing code
 
-## Commit conventions
-Use small meaningful commits: docs, feat, test, fix, refactor, chore. Include linked IDs and test evidence in PRs and work-package records. Keep plans in proposed state until confirmed. All source code should be explainable to the owner.
+1. Name the business problem, requirement and relevant flow.
+2. Specify inputs, expected outputs, allowed paths, dependencies and failure cases.
+3. Say what is outside scope. Do not add another service, model or dependency merely because it is possible.
+4. Define a test that would fail if the change were wrong.
 
-## Documentation gate
-All work packages must follow [DOCUMENTATION_STANDARD](../DOCUMENTATION_STANDARD.md): neutral role-based language, nontechnical operating steps, technical code explanation, actual code references, safe modification instructions and reproducible checks. Never use an individual's name in project material.
+## After implementation
 
-## Scope freeze and AI provider integration
-Do not introduce new features, dependencies, deployment services, abstractions or optimization work without a traceable existing requirement and acceptance criterion. Escalate net-new scope and document cost/trade-off; do not self-authorize expansion. Prefer the simplest safe implementation. Gemini Developer API free-tier is the one required AI provider adapter (M14/R17); keep keys backend-only and local, exclude confidential/sensitive/personal data from unpaid API inputs, test with permitted synthetic fixtures, and fall back to deterministic explanations without affecting matching or writes. No automatic model decisions, paid billing, or additional provider architecture.
+Inspect the actual diff and explain consequential lines. Run the specified tests, including at least one adverse case. Check logs for secrets, public files for private records, and interfaces for contract changes. Keep results and gaps in the QA record and major trade-offs in the decision log. Make a small meaningful Git commit only when the change is understood.
 
-Round 6: Gemini free-tier is the sole AI provider; do not include alternative APIs, local LLM dependencies, fine-tuning, RAG or vector infrastructure. Deterministic fallback is ordinary rule/evidence formatting, not a model. Validate response schemas and references to supplied permitted evidence; AI cannot produce authoritative state or write. Manual field entry is allowed only within the existing validated proposal revision contract, never direct editing.
+Never give a model write authority or real CRM data to the unpaid Gemini service. Test with isolated inputs. The app supports Gemini only; fallback is deterministic logic, not another model. No unrequested scope or autonomous model promotion.
+
+See [work packages](WORK_PACKAGES.md), [documentation standard](../DOCUMENTATION_STANDARD.md) and [test guide](TEST_MASTER_PLAN.md).

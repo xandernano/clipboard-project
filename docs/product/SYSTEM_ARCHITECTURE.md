@@ -1,41 +1,29 @@
-# System architecture — proposed
+# How the system fits together
 
-One modular Python application with an HTTP API and durable SQL state, not separately deployed microservices. The TypeScript frontend consumes the application API and never holds a CRM credential.
+The application is deliberately small: one Python service, one React web interface and one local SQLite database. No separate worker fleet or model infrastructure is required.
 
 ```mermaid
 flowchart TD
-  W[Operator website] --> A[Discovery and extraction]
-  C[CRM API] --> B[Read-only CRM client]
-  A --> N[Normalization and snapshots]
-  B --> N
-  N --> H[Run-health gate]
-  H --> M[Entity resolution]
-  M --> P[Business policy and proposals]
-  P --> S[(State and evidence)]
-  S --> V[Application API and reviewer workspace]
-  S --> I[Optional AI advisory]
-  I --> V
-  V --> D{Explicit human decision}
-  D -->|Reject| S
-  D -->|Approve| E[Execution revalidation]
-  E -->|Stale or unsafe| S
-  E -->|Valid| G[Guarded CRM writes]
-  G --> C
-  G --> Q[Readback and audit]
-  Q --> S
+    W[Operator website] --> P[Python read and matching pipeline]
+    C[CRM read API] --> P
+    P --> D[(SQLite evidence and proposals)]
+    D --> A[Local FastAPI service]
+    A <--> U[React review workspace]
+    U --> H[Explicit human decision]
+    H --> E[Guarded execution and readback]
+    E --> C
+    E --> D
+    D --> G[Optional safe evidence summary]
+    G <--> M[Gemini free-tier API]
 ```
 
-## Authority
-- Scraper and CRM reader are read-only.
-- Matching identifies candidates and evidence, policy maps those results to an operation.
-- The proposal is immutable at review time; changing its payload creates a new revision.
-- Execution owns authorization checks, remote preconditions and operation checkpoints.
-- AI is advisory; neither AI nor frontend can call the write client.
-- Scheduling generates proposals only, with no automatic approvals.
-- Persistence, monitoring and audit support all stages.
+The CRM remains the authority for account records. The website is an observation about facility listings. SQLite is the application's working memory, not a replacement CRM. The frontend speaks to the local API only. Credentials are held in the backend process.
 
-## Implementation split
-Python + SQL backend proposed; TypeScript / React proposed frontend. Publish an OpenAPI contract after discovery, along with synthetic fixtures. Validate source-specific API mappings privately.
+## Learn each part
 
-## Architectural questions
-Configuration design, schema details, scope of UI role separation, confidence formula, history semantics and API conventions remain open; see intent registry.
+- [Data architecture](DATA_ARCHITECTURE.md): tables, relationships and JSON.
+- [Code map](../engineering/MODULE_REGISTRY.md): where logic lives.
+- [Local API](../frontend/API_CONTRACTS.md): request paths, errors and response types.
+- [Approval and execution](EXECUTION_SPEC.md): why reading and writing are deliberately separate.
+
+The daily schedule runs the same Python pipeline as manual operation. Only an explicit human approval may start remote execution; even that is refused when writes are disabled. Gemini cannot reach the writer or the rule promotion function.

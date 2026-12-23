@@ -1,6 +1,8 @@
-# Bounded coding packages and agent handoff
+# How the work was divided
 
-All coding packages use the documentation SOP, frozen scope and existing requirement/flow IDs. Each package must report exact edited paths, test command/results, limitations, safe modification instructions, and contract changes. Do not use confidential inputs in public fixtures, modify unrelated paths or claim unverified outcomes. Review gates are required before integration. The following package prompts define scope rather than requiring separate deployed services.
+Each P-number identifies a development package from the original plan. The table records the work assigned and the expected test, not a claim that every test or recovery feature is complete.
+
+All coding packages use the documentation SOP, frozen scope and existing requirement/flow IDs. Each package must report exact edited paths, test command/results, limitations, safe modification instructions, and contract changes. Do not use confidential inputs in public fixtures, modify unrelated paths or claim unverified outcomes. Review gates are required before integration. These packages share one Python service. See the [code map](MODULE_REGISTRY.md) for actual files.
 
 | Package | Modules | Prompt / acceptance gate |
 |---|---|---|
@@ -17,5 +19,5 @@ All coding packages use the documentation SOP, frozen scope and existing require
 | P11 Gemini/learning | M14,M15,M01,M19 | One configured Gemini free-tier adapter, safe permitted payload, structured validated advice, non-model fallback, evidence cache, labels/evaluation/rule promotion. Synthetic-only live model test if allowed key available. |
 | P12 Release | All | End-to-end fake CRM, authorized private adapter/read-only reconciliation, reviewer approval of exact operations only, verified outcomes and SOP; no blind live writes. |
 
-## Integration rules
-Dependency waves in EXECUTION_WAVES. Do not parallelize file ownership collisions; freeze inputs/outputs first. Tests precede live integrations. No extra packages or feature creep; scope prioritization favors core. Actual source paths and line-level explanations are linked as each package ships. 
+## Integration rules used during development
+See the [delivery order](EXECUTION_WAVES.md). Do not parallelize file ownership collisions; freeze inputs/outputs first. Tests precede live integrations. No extra packages or feature creep; scope prioritization favors core. The [learning roadmap](../learning/LEARNING_ROADMAP.md) links actual source and practical exercises. The [QA record](LOCKED_SCOPE_QA.md) lists tested limits. 

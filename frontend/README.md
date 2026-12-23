@@ -1,13 +1,24 @@
-# Ownership reconciliation web application
+# Web interface
 
-React and TypeScript interface for the local Python service. The normal application must use real data from the service only. Currently the service health check is connected; workflow calls fail closed until implemented.
+React, TypeScript and Vite provide the review workspace. The Python service owns matching, rules, decisions and CRM access. The browser reads live local API results, not a preview dataset.
 
-## Run
-1. Start the Python service from the repository root (see root README).
-2. Copy `.env.example` to `.env.local`.
-3. Run `npm ci` and `npm run dev`.
+## Start
 
-No upstream credentials belong in frontend settings. Test fixtures are used by Vitest and the isolated browser QA entry only; they are not imported by the normal app.
+Start the backend using the [root setup guide](../README.md), then open a second terminal:
 
-## Verify
-Run `npm run build` and `npm test`. Browser QA uses the dedicated test entry in an isolated CI job; it never connects to the CRM.
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Visit http://localhost:5173. The local API defaults to http://127.0.0.1:8765/api/v1. If the API uses a different localhost port, copy `.env.example` to `.env.local` and adjust the URL. Restart Vite. Never put CRM or Gemini keys in a frontend environment file.
+
+## Learn and test
+
+- [Review and operation](docs/PROCEDURES.md)
+- [Screen map](docs/VIEWS.md)
+- [Frontend code](docs/TECHNICAL.md)
+- [Design system](docs/DESIGN.md)
+
+Run `npm run build` and `npm test`. Browser QA uses a separate test entry with invented fixtures or an isolated seeded local service; it does not contact the assessment CRM. The usual application never falls back to these fixtures.

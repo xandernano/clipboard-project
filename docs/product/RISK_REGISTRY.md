@@ -1,4 +1,6 @@
-# Risk registry
+# What can go wrong?
+
+This table gives an analyst the reason for each safety check. K01–K13 identify the original risks. Read the QA record before assuming a mitigation is fully verified.
 
 | ID | Hazard | Mitigation | Verification |
 |---|---|---|---|
@@ -17,4 +19,4 @@
 
 | K13 | Free-tier AI data disclosure or quota outage | Restrict payload to permitted non-confidential inputs, backend-only keys, bounded calls and deterministic local fallback | Synthetic Gemini integration, blocked input, missing key and quota-limit tests |
 
-All mitigations are design intentions, not verified implementation.
+See [current QA](../engineering/LOCKED_SCOPE_QA.md) for verified boundaries. The remote mutation and manual recovery paths still require separate authorized validation.

@@ -1,19 +1,41 @@
-# Test master plan — phased
+# How to test the application
 
-> Historical planning/checkpoint record. For current evidence, consult [Locked-scope acceptance audit](LOCKED_SCOPE_QA.md). Planned-status wording below describes the baseline when this document was authored.
+Tests answer particular questions: can the system read completely, match consistently, enforce billing rules, record decisions and stop safely? Passing tests do not prove every real record is correct.
 
-| Gate | Planned verification |
+## Run locally
+
+From the repository root:
+
+```sh
+python -m unittest discover -s tests -v
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+These commands use isolated fixtures. Keep private credentials out of the test environment. Test the backend from an isolated temporary database, not your local assessment database.
+
+## What the suites cover
+
+| Test file | Purpose |
 |---|---|
-| Foundation | Safe local config, SQLite schema/version/restart/rollback, FK/uniqueness |
-| Ingestion | Complete discovery including nonlisting links, extraction, pagination, unknown fields; partial source blocks false absence |
-| Matching | Normalization, same-address rebrand, different address/name collision, wrong parent, historical vs true duplicate, missing/contradictory evidence |
-| Policy | Missing/create, grouped correction, duplicate survivor, absence review, CHOW protection and billing unknown/changed |
-| Decisions | Revision immutability, manual input validation, rejection/no writes, fresh approval, selected batch results, unchanged repeat suppression |
-| Execution | Fake CRM transport, protected transition, interrupted/unknown create, durable checkpoint, stale billing, conflicting concurrent action, remote readback |
-| Contracts | Pydantic/OpenAPI/schema consistency, API error/status shapes, fixture-based frontend contract |
-| Operations | Daily config only, scoped run persistence, failure gates, SQL denominators, run delta and audit |
-| Gemini | Synthetic structured response validation, unsafe payload/no key/timeouts/quota, offline non-model fallback, advisory-only output |
-| Learning | Feedback vs validated labels, regression comparison, explicit promotion and hard gate immutability |
-| Release | End-to-end mock; read-only private data validation; real writes only via explicit exact-revision approval; verified results and rerun |
+| [test_foundation.py](../../tests/test_foundation.py) | Settings, schema initialization/repeat, rollback, foreign keys |
+| [test_crm_reader.py](../../tests/test_crm_reader.py) | Authentication and checked page totals, missing or invalid values |
+| [test_reconciliation_core.py](../../tests/test_reconciliation_core.py) | Discovery, normalization, matching conflicts and hard ownership/duplicate/absence policy |
+| [test_pipeline.py](../../tests/test_pipeline.py) | Run completeness, state, repeat safety |
+| [test_review_execution.py](../../tests/test_review_execution.py) | Immutable decisions, manual edits, stale/unknown outcomes, fake writer and protected ownership |
+| [test_advice_rules.py](../../tests/test_advice_rules.py) | Restricted model payload, invalid outputs, caching, and explicit rule promotion |
+| [test_api_health.py](../../tests/test_api_health.py), [test_wire_contract.py](../../tests/test_wire_contract.py) | Local readiness, JSON schema and tested response contract |
+| [Frontend tests](../../frontend/src/test/) | Interface interactions, request and status handling |
+| [Browser QA scripts](../../frontend/tools/qa/) | Isolated screen workflows, layout/accessibility and production local API connection |
 
-P01 actual evidence is recorded in VERIFICATION_REPORT. All other gates are planned, not claimed as passed.
+## GitHub Actions
+
+The [workflow](../../.github/workflows/qa.yml) runs on a push, pull request or manual dispatch. Four jobs: backend unit and local health checks; frontend build and tests; browser QA on isolated fixtures; real frontend transport against an isolated seeded local Python service. No CRM or Gemini key is available to these jobs. The daily reconciliation schedule is separate and is not installed.
+
+Open the [Actions page](https://github.com/xandernano/clipboard-project/actions), choose a run and inspect every job and failed step. If a check fails, reproduce it on invented data before fixing it. Do not remove a safeguard merely to make CI pass.
+
+## Release checklist
+
+Check real source coverage and read-only census privately; review every proposed change using evidence. Confirm the remote mutation contract and explicit write authorization before a real review. Apply only valid approved changes, verify their actual CRM state and rerun to check repeat safety. Keep the demonstration and time honest. See [current QA results](LOCKED_SCOPE_QA.md) for what has been verified versus still required.

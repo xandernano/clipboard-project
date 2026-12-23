@@ -1,33 +1,37 @@
-# Approval, guarded execution and recovery — confirmed architecture
+# Approval, write-back and recovery
 
-Scope: existing R07,R08,R10,R11,R13,R23; F11,F14–F19,F27; M11–M13 and M18. No additional feature or service.
+A proposal explains what might change. A decision authorizes that exact version of the plan. A verified execution indicates the CRM actually reflects the change. These are three separate facts.
 
-## Nontechnical SOP
-1. Open a pending proposal revision; inspect source and CRM evidence, exact before/after operations, candidate conflicts and eligibility. For individual approval, the explicit Approve action on this preview is the authorization; no redundant second confirmation. For bulk, select eligible revisions and explicitly approve the exact previewed selection.
-2. Reject unsupported changes or select a different candidate/manually enter a permitted proposed field value when justified. Capture supporting rationale, validate on backend, preserve originals and preview the new revision. Rejection records a decision without modifying the CRM. Revised proposals require fresh review.
-3. After approval, monitor decision and execution separately. Revalidating/executing/verifying is not proof of application.
-4. On stale/blocked, examine updated evidence; do not re-use an approval for a different revision. If material evidence changes, a new validated revision requires fresh approval.
-5. On partial, failed or unknown outcome, inspect recorded steps and remote readback evidence. Never blindly repeat account creation or authorize unrelated work. Escalate an uncertain remote outcome rather than guessing.
-6. Confirm verified application and audit trail, including each selected bulk item separately.
+## Before a write
 
-## Technical sequence
-- Persist a canonical semantic proposal fingerprint and immutable revision including operation payload, material evidence, policy version and expected preconditions. Run IDs and incidental timestamps do not cause identical decided items to reappear. Materially revised evidence or operations may require a distinct revision, never revival of the prior decision.
-- Atomically persist exact-revision approval or rejection and authorization metadata; rejection performs no remote mutation. Prevent duplicate decision requests and overlapping account/proposal executions with database uniqueness/locking, revalidate after obtaining execution ownership.
-- Fetch/validate affected CRM state, billing and fixed business invariants. Stop if preconditions materially differ or required information unavailable. Never edit protected predecessor except for authorized successor relationship.
-- Persist attempt/operation intent and checkpoint before remote side effects. Record returned remote ID/outcome durably. If transport fails or result is unknown, inspect real remote state against intended operation; do not assume failure or recreate. Resume only unfinished steps still authorized and validated. An uncertain create cannot safely be repeated without proof of absence or supported idempotency mechanism.
-- For protected ownership transition: create successor, record its confirmed remote ID, update predecessor's successor relationship, verify both. If crash occurs between create and checkpoint, treat outcome unknown and inspect remote candidates before deciding whether recovery is safe.
-- Compare remote readback with intended changes; record verified applied, partial/failed or unknown execution outcome. Preserve authorization, revision, evidence, attempt checkpoints and before/after values in audit.
+1. Inspect the latest complete run and the specific proposal revision, its before/after values, supporting evidence and eligibility.
+2. If the evidence is incorrect, reject or save a carefully justified new revision. The old decision does not transfer.
+3. During QA keep writes disabled. Once a separate real review and write authorization is in place, the individual approval sheet confirms the exact operations. Bulk approval requires explicitly selecting and confirming the displayed revisions.
+4. The service records a decision before initiating any remote operation. A rejected or unapproved proposal cannot write.
 
-## Conceptual state model
-Decision: pending → approved or rejected (immutable). Execution (separate): not started → revalidate → blocked/stale OR execute → verify → applied. Failure/unknown → recovery-needed → inspect/revalidate authorized remainder OR stop for reviewer resolution. Exact DTO/status enum names and database transaction design remain pending.
+The current interface deliberately uses a second individual confirmation, unlike the original one-click plan. It is a conservative safeguard.
 
-## Planned acceptance
-- Unapproved/rejected proposal makes zero writes; duplicate approval click cannot create second mutation.
-- Same input and version after decision yields no repeat proposal; material revision does not inherit approval.
-- Stale billing blocks ownership changes, including bulk; batch outcomes are per-item.
-- Crash before remote call, after remote create before checkpoint, and after checkpoint before predecessor link; resume only when safe. Re-read confirms preservation.
-- Concurrent approvals touching same account do not produce competing mutations.
-- A successful API response without matching remote readback cannot report applied.
-- Retain original evidence and audit on revision, rejection, partial execution and verification. 
+## What the backend does
 
-Technical maintainer: exact files, function names, lines, test commands and safe modifications will be recorded with actual implementation and commit. Do not manufacture implementation details before code exists.
+| Step | Why it matters |
+|---|---|
+| Check the revision and latest run | Old or incomplete evidence must not authorize current changes |
+| Record decision in SQLite | An approved operation can be traced to a human choice |
+| Acquire an affected-account lock and reread CRM state | Prevent overlapping changes and detect stale data or billing |
+| Record the operation intent | Provide a durable checkpoint before remote effects |
+| Execute the allowed step and record the remote ID | Know which record was affected |
+| Read it again and compare the requested fields | A successful HTTP response is not enough |
+| Record verified result or stop for investigation | Never report uncertainty as success |
+
+For CHOW there are two ordered operations: create the successor under the intended parent and patch only the predecessor's successor link. Verify the first before continuing and preserve the old account and billing. See [business rules](BUSINESS_RULES.md).
+
+## If something fails
+
+- **Out of date or blocked:** stop and inspect fresh evidence; do not reuse the approval for another revision.
+- **Failed before writing:** inspect the error and run health. Confirm the external state is unchanged; investigate before any new authorization.
+- **Recovery needed or unknown:** stop approvals that touch the affected account. Inspect the audit/event IDs, stored checkpoints and the real CRM read-only. A timeout may mean the write succeeded. Do not repeat a create or clear locks merely to make the queue move.
+- **Verified:** check the recorded readback and, in an authorized review, the CRM browser.
+
+The implementation intentionally has no automatic resume/retry workflow for an unknown remote write. Manual reconciliation and further validation are needed; an unfinished step is never permission for unrelated work. Remote write format and recovery are still release gates.
+
+Code: [review.py](../../backend/clipboard_reconcile/review.py) records authorization; [execution.py](../../backend/clipboard_reconcile/execution.py) handles operations and verification; [reconciliation.py](../../backend/clipboard_reconcile/reconciliation.py) saves stable proposal fingerprints. See [execution lesson](../learning/P08_P10_REVIEW_EXECUTION_ADVICE_SOP.md) and [QA](../engineering/LOCKED_SCOPE_QA.md). Requirements R07–R13, R23, R24.

@@ -1,21 +1,20 @@
-# Documentation and SOP standard
+# How to write a useful project guide
 
-**Status:** Confirmed documentation convention. Applies to all existing and future project documentation, prompts, code comments, operator instructions, and handoff artifacts.
+Write for someone opening the project for the first time. Use familiar words, explain why an action matters, and let the reader choose how much technical detail to read. Never name an individual or assume knowledge of earlier conversations.
 
-## Audience and voice
-Write for reusable roles: operator, reviewer, analyst, developer, maintainer, or administrator. Never address or name a particular individual. Avoid second-person coaching specific to a candidate or employee. Use professional, neutral, action-oriented language. Define domain and programming terminology on first use. Distinguish actions possible through the UI from actions requiring code, terminal, or administrative access.
+## A useful order
 
-## Document structure
-- Purpose, scope, audience, prerequisites and authority.
-- Plain-language overview and why the procedure matters.
-- Ordered actions with actual controls, expected outputs and decision criteria.
-- Stop conditions, exception handling, recovery and escalation.
-- Technical appendix: precise file paths, functions, interfaces, actual code excerpts with line/commit references when available, input/output examples and tests.
-- Safe change guide: both nontechnical configuration/UI changes (when implemented) and technical edits, with before/after examples, invariants and verification.
-- Requirements/flow/module/test identifiers and change history.
+1. Say what the guide helps accomplish and when to use it.
+2. Explain the business problem in plain English.
+3. Give numbered steps with real screen labels or commands, what success looks like, and when to stop.
+4. For developers, point to the actual file and function, walk through the important lines in order, and explain inputs and outputs.
+5. Show a small, safe change and a test to confirm it. Include a failure case and how to undo the local change.
+6. Link the relevant requirement and current test evidence. Distinguish what was tested, planned or still unverified.
 
-## Accuracy
-Do not assert implementation, code locations, test results, or working controls before verification. Mark proposed, confirmed, implemented, verified and deferred items separately. Do not invent a no-code control; document manual or developer procedures when needed. Never expose secrets, personal names, live private datasets, or proprietary source instructions in public documents. Preserve sanitized decisions and reproducible evidence rather than raw conversations.
+## Rules for maintaining the guides
 
-## Quality gate
-A nontechnical reader can understand purpose and perform the permitted workflow. A technical reader can locate the relevant code, explain execution and modify it safely. A maintainer can reproduce checks and diagnose failure without undocumented context.
+- Put common steps in one guide and link to it rather than copying it into five others.
+- Define unfamiliar terms at first use. Keep precise SQL, Python and API details where they teach something.
+- Never describe a nonexistent UI control or invent test results. Keep sample records in test fixtures only.
+- Keep private credentials, source data and personal names out of Git, prompts, screenshots and logs.
+- When implementation differs from the original plan, explain why in the decision log and the QA record. Git history preserves earlier drafts.

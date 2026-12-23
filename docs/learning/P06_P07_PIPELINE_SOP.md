@@ -1,15 +1,36 @@
-# Snapshot and reconciliation pipeline SOP
+# Lesson 4 — Run reconciliation and learn SQL
 
-Set operator name, website origin, CRM base URL and token privately in the backend environment. Do not commit credentials or state files. The pipeline reads, then persists evidence and proposals to SQLite only. It does not execute CRM changes.
+## Operator steps
 
-## What to inspect
-- `reconciliation.py`: seed config and rules, acquire a run, check complete ingestion, write source and CRM snapshots, compare against previous coverage, resolve candidates, build policy plans, save revision fingerprints and audit events.
-- `queries.py`: converts SQLite rows to the local API contract, scopes current queue to successful runs, preserves prior human decisions, and materializes observed history.
-- A fallback parent label suffix was discovered through an actual read-only response. Account field aliases are in the CRM adapter. A parent must be uniquely identified before proposals are generated.
-- Website care offerings are preserved in full. The CRM has a single care-type field; an existing compatible care type is preserved. For new or incompatible records, the first mapped website offering is proposed; review the complete offering list.
+Start with private source settings and read-only CRM configuration in the [setup guide](../../README.md). Run `python -m backend.clipboard_reconcile run` or start an appropriate run from the Runs screen. Inspect coverage, errors, account and proposal counts before reviewing. The pipeline writes its local database but never directly writes to the CRM.
 
-## Acceptance and QA
-Live read-only census: 35 locations, 121 accounts, complete source coverage. During replay, direction and road abbreviations caused missed matches. Normalization was amended; same-name, same-city but different-address evidence is deliberately ambiguous. Result: 29 proposed items including 13 corrections/reparents, 3 creates, 7 duplicates, 3 absence reviews, 2 protected transitions, 1 ambiguous case. These are proposals, not authoritative decisions. Repeat tests use synthetic data and assert the revision count does not grow. No CRM mutation occurred.
+## Follow the data
 
-## Experiment
-Break a source page, observe a degraded run, and confirm it cannot activate new absence changes. Modify a synthetic account's billing state and inspect generated plans. Re-run unchanged inputs and compare fingerprints. Do not copy a live database into Git.
+[reconciliation.py](../../backend/clipboard_reconcile/reconciliation.py), `run_reconciliation`:
+
+1. Load operator and active rule; record the run scope and start.
+2. Read the website and complete CRM census; store original and normalized snapshots separately.
+3. Check coverage and parent identity. If incomplete or badly degraded, do not activate unsafe proposals.
+4. Resolve candidates, decide proposed field changes using policy, and save the operation and evidence.
+5. `persist_proposal` makes a fingerprint, a stable hash of material inputs. If the same plan was already recorded, the same fingerprint prevents duplicate decisions or proposals; time of day alone must not create a new item.
+6. Store counts, run status and audit events. [queries.py](../../backend/clipboard_reconcile/queries.py) reads persisted records and presents the current queue and observed history.
+
+Source care offerings are kept in full. The upstream CRM supports a single mapped care type; an already compatible one is preserved, otherwise the first mapped offering is proposed for reviewer inspection. The parent must be uniquely identified.
+
+## SQL example (read only)
+
+Open a disposable test database with SQLite tooling and inspect the [schema](../../contracts/schema.sql). Try:
+
+```sql
+SELECT v.classification, COUNT(*) AS revisions
+FROM proposal_revisions AS v
+LEFT JOIN decisions AS d ON d.revision_id = v.id
+WHERE d.id IS NULL
+GROUP BY v.classification;
+```
+
+`SELECT` chooses fields; `LEFT JOIN` attaches decisions if present; `WHERE` excludes decided revisions; `GROUP BY` counts by classification. This counts all undecided stored revisions, which can include superseded/history items. It is not the active queue count; `active_revisions` in queries.py applies run and current-revision rules. No UPDATE or DELETE is needed to inspect this state.
+
+## Practice
+
+Run `python -m unittest discover -s tests -p "test_pipeline.py" -v`. Read the two-run case, break a source observation, predict the effect and restore the fixture. The private offline replay recorded 29 revisions over two unchanged runs, not 58. See [run checks](../engineering/RUN_HEALTH_QA.md). Never commit a real database or raw source file.

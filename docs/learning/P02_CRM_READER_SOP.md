@@ -1,23 +1,27 @@
-# Read-only CRM connector: operator and developer SOP
+# Lesson 2 — Read the CRM safely
 
-## Purpose
-Check that the CRM is reachable and every requested account page is present before attempting to reconcile ownership. This package cannot update or create accounts.
+The reader retrieves existing accounts. It does not decide which facility matches or permit writes. A failure to fetch a page must not become a false claim that accounts disappeared.
 
-## Operator steps
-Set the CRM base URL and token through private environment variables, then run `python -m backend.clipboard_reconcile crm-ping` and `python -m backend.clipboard_reconcile crm-census`. A successful census reports the number of records, not the records themselves. A failure means stop and investigate; it is not evidence that facilities disappeared. Never include tokens in screenshots or logs.
+## Use the connection
 
-## Code walkthrough
-Open `backend/clipboard_reconcile/crm_reader.py`.
-1. `AccountMapping` translates source keys into our internal vocabulary. Update its mapping only after checking the source API contract privately. Missing billing values remain unknown, not zero.
-2. `AccountObservation` describes the normalized record. A dataclass groups fields and provides a reproducible structure.
-3. `money_or_unknown` uses Decimal rather than floating-point comparisons. Negative, non-finite and malformed values return unknown. The policy module must block protected operations when billing state is unknown.
-4. `parse_account` validates identity and normalizes values while preserving source evidence locally. Do not log raw records.
-5. `CrmReader.__init__` sends a bearer header from backend settings, sets a timeout and disables redirects. There are no mutation methods.
-6. `_get` accepts successful JSON only and reports a sanitized error. A 401 is an authentication issue; a failed response is not an empty dataset.
-7. `all_accounts` verifies page number, page size, total and unique identity; any discrepancy aborts rather than returning a partial census.
+Set the private environment variables as shown in [setup](../../README.md), keeping writes disabled. Run `python -m backend.clipboard_reconcile crm-ping`, then `python -m backend.clipboard_reconcile crm-census`. Expect a reachable result and count. If authentication or pagination fails, stop and correct the connection. Don't show the key in a screenshot.
 
-## Change exercise
-Run `python -m unittest discover -s tests -v`. In `tests/test_crm_reader.py`, change a synthetic page's total or duplicate an ID. Predict why the reader rejects it, run the test, undo the change, and explain the safety consequence. To inspect the public app endpoint, start Uvicorn and open `http://127.0.0.1:8765/api/v1/health`; database readiness is separate from CRM connectivity.
+## Follow the code
 
-## Limits
-The adapter does not yet perform matching, write-back, or live account views. Offline tests validate transport behavior with a test HTTP transport. A real connection requires private local configuration and validation.
+[crm_reader.py](../../backend/clipboard_reconcile/crm_reader.py):
+
+| Function or class | Meaning |
+|---|---|
+| AccountMapping | Defines how source fields translate into internal names |
+| AccountObservation | A typed group of normalized account values plus original evidence |
+| money_or_unknown | Converts validated nonnegative amounts to Decimal (exact decimal arithmetic) or None |
+| parse_account | Checks identity and fields; retains raw observations privately |
+| CrmReader | Uses HTTPX with a bearer token (credential header) and timeout |
+| _get | Issues a read request, checks status and JSON response, and returns only validated data |
+| all_accounts | Reads each page, validates pagination and total, and rejects repeated IDs or incomplete data |
+
+An HTTP GET reads; POST and PATCH usually create and update. The reader uses GET only. JSON carries structured fields. Pagination means an API returns a limited number of records at a time; the reader must verify all pages rather than assuming one page is the census. See the [CRM connector contract](../engineering/CRM_CONNECTOR_CONTRACT.md).
+
+## Practice
+
+Run `python -m unittest discover -s tests -p "test_crm_reader.py" -v`. In the invented HTTP response in [test_crm_reader.py](../../tests/test_crm_reader.py), change the reported total or repeat an ID; predict why the reader should reject it. Restore the fixture and re-run. A missing financial value is unknown, not zero. Can the local health endpoint be ready while the CRM connection is failing? Yes: the database and external connectivity are separate checks.
