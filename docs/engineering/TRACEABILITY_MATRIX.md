@@ -11,7 +11,7 @@ Status: planned; no tests have been executed. Expand each row into concrete test
 | R09,R11 | F17–F18 | M10,M13 | Protected predecessor/successor preservation; both/one-false predicate cases, unavailable billing block, stale billing revalidation; simulated partial/unknown create outcome, remote check and checkpoint recovery; overlapping execution guard; only still-valid approved remainder resumes |
 | R12,R15 | F06,F21,F22 | M16,M17,M20 | Failed source blocks absence actions; recurring run config; metric correctness |
 | R13,R16 | F19,F20 | M07,M18 | Remote verification against intended result; before/after, attempts, partial/unknown and observed event provenance |
-| R14 | F24 | M19 | OpenAPI contract and synthetic integration tests |
+| R14 | F24 | M19 | OpenAPI v0.1 draft, SQLite DDL and synthetic fixture schema-validation checks; runtime contract tests pending |
 | R17,R18 | F13,F23 | M14,M15 | Gemini free-tier structured output/evidence references validated; cache/version trace, synthetic integration, blocked data/missing key/quota/malformed response fallback; no authority; test labels vs feedback and human rule promotion|
 | R19,R20 | F01,F25 | All | Reproducible local setup, runbook, secret scan and no private data |
 

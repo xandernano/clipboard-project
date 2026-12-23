@@ -1,0 +1,326 @@
+{
+  "description": "Synthetic fixtures only; status examples are local application values, not verified upstream enums.",
+  "schemas": {
+    "Health": {
+      "status": "ok",
+      "database": "ready",
+      "gemini_configured": false
+    },
+    "Operator": {
+      "id": "op_example",
+      "name": "Example Operator",
+      "adapter_key": "example_fixture",
+      "config_version": 1,
+      "enabled": true,
+      "updated_at": "2026-01-01T12:00:00Z"
+    },
+    "Run": {
+      "id": "run_example",
+      "operator_id": "op_example",
+      "rule_version_id": "rules_example",
+      "trigger_kind": "manual",
+      "scope_kind": "operator",
+      "scope_facility_id": null,
+      "status": "completed",
+      "coverage_state": "complete",
+      "created_at": "2026-01-01T12:00:00Z",
+      "started_at": "2026-01-01T12:00:00Z",
+      "finished_at": "2026-01-01T12:00:00Z",
+      "metrics": {
+        "facility_count": 1,
+        "account_count": 1,
+        "proposal_count": 1
+      },
+      "errors": []
+    },
+    "RunRequest": {
+      "operator_id": "op_example",
+      "scope_kind": "operator"
+    },
+    "Facility": {
+      "id": "facility_example",
+      "operator_id": "op_example",
+      "fields": {
+        "name": "Example Care",
+        "address": "1 Example St",
+        "city": "Exampletown",
+        "state": "CO",
+        "postal_code": "80000",
+        "care_offerings": [
+          "assisted_living"
+        ]
+      },
+      "updated_at": "2026-01-01T12:00:00Z"
+    },
+    "Proposal": {
+      "id": "proposal_example",
+      "revision_id": "rev_example",
+      "revision_number": 1,
+      "operator_id": "op_example",
+      "facility_id": "facility_example",
+      "run_id": "run_example",
+      "rule_version_id": "rules_example",
+      "classification": "correction",
+      "eligibility": "eligible",
+      "confidence": {
+        "identity": 0.95,
+        "ownership": 0.9,
+        "change": 0.9,
+        "explanation": "Synthetic address and name evidence."
+      },
+      "summary": "Correct the example facility name",
+      "decision_state": "pending",
+      "execution_state": "not_started",
+      "created_at": "2026-01-01T12:00:00Z"
+    },
+    "ProposalPage": {
+      "data": [
+        {
+          "id": "proposal_example",
+          "revision_id": "rev_example",
+          "revision_number": 1,
+          "operator_id": "op_example",
+          "facility_id": "facility_example",
+          "run_id": "run_example",
+          "rule_version_id": "rules_example",
+          "classification": "correction",
+          "eligibility": "eligible",
+          "confidence": {
+            "identity": 0.95,
+            "ownership": 0.9,
+            "change": 0.9,
+            "explanation": "Synthetic address and name evidence."
+          },
+          "summary": "Correct the example facility name",
+          "decision_state": "pending",
+          "execution_state": "not_started",
+          "created_at": "2026-01-01T12:00:00Z"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "page_size": 25,
+        "total": 1
+      }
+    },
+    "ProposalDetail": {
+      "id": "proposal_example",
+      "revision_id": "rev_example",
+      "revision_number": 1,
+      "operator_id": "op_example",
+      "facility_id": "facility_example",
+      "run_id": "run_example",
+      "rule_version_id": "rules_example",
+      "classification": "correction",
+      "eligibility": "eligible",
+      "confidence": {
+        "identity": 0.95,
+        "ownership": 0.9,
+        "change": 0.9,
+        "explanation": "Synthetic address and name evidence."
+      },
+      "summary": "Correct the example facility name",
+      "decision_state": "pending",
+      "execution_state": "not_started",
+      "created_at": "2026-01-01T12:00:00Z",
+      "source_record": {
+        "name": "Example Care",
+        "address": "1 Example St",
+        "city": "Exampletown",
+        "state": "CO",
+        "postal_code": "80000",
+        "care_offerings": [
+          "assisted_living"
+        ]
+      },
+      "account_records": [
+        {
+          "id": "account_example",
+          "parent_id": "parent_example",
+          "parent_name": "Example Operator",
+          "fields": {
+            "name": "Example Care Old",
+            "address": "1 Example St",
+            "city": "Exampletown",
+            "state": "CO",
+            "postal_code": "80000",
+            "care_offerings": [
+              "assisted_living"
+            ]
+          },
+          "status": "active",
+          "relation": "current",
+          "observed_at": "2026-01-01T12:00:00Z"
+        }
+      ],
+      "candidates": [
+        {
+          "account_id": "account_example",
+          "rank": 1,
+          "identity_score": 0.95,
+          "signals": [
+            {
+              "field": "address",
+              "source_value": "1 Example St",
+              "account_value": "1 Example Street",
+              "normalized_source": "1 example street",
+              "normalized_account": "1 example street",
+              "state": "agree",
+              "score": 1,
+              "reason": "Normalized address agrees."
+            }
+          ],
+          "conflicts": [],
+          "relation": "current"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "ev_example",
+          "source_kind": "website",
+          "observed_at": "2026-01-01T12:00:00Z",
+          "label": "Example public source",
+          "reference": "https://example.test/facilities/example",
+          "details": {
+            "field": "name",
+            "value": "Example Care"
+          }
+        }
+      ],
+      "operations": [
+        {
+          "ordinal": 1,
+          "kind": "patch",
+          "account_id": "account_example",
+          "depends_on_ordinal": null,
+          "changes": [
+            {
+              "field": "name",
+              "before": "Example Care Old",
+              "after": "Example Care",
+              "source": "source",
+              "evidence_ids": [
+                "ev_example"
+              ]
+            }
+          ]
+        }
+      ],
+      "editable_fields": [
+        "name",
+        "address",
+        "city",
+        "state",
+        "postal_code"
+      ],
+      "blocked_reasons": [],
+      "ai_analysis_id": null
+    },
+    "RevisionRequest": {
+      "expected_revision_id": "rev_example",
+      "alternative_account_id": null,
+      "field_edits": [
+        {
+          "field": "name",
+          "value": "Example Care Community"
+        }
+      ],
+      "rationale": "Synthetic evidence supports the revision.",
+      "evidence_ids": [
+        "ev_example"
+      ]
+    },
+    "DecisionRequest": {
+      "revision_id": "rev_example",
+      "decision": "approve",
+      "rationale": null
+    },
+    "Decision": {
+      "id": "decision_example",
+      "revision_id": "rev_example",
+      "decision": "approve",
+      "decided_at": "2026-01-01T12:00:00Z",
+      "execution_state": "revalidating"
+    },
+    "BulkRequest": {
+      "revision_ids": [
+        "rev_example"
+      ],
+      "rationale": "Synthetic selection"
+    },
+    "Execution": {
+      "decision_id": "decision_example",
+      "revision_id": "rev_example",
+      "status": "applied",
+      "steps": [
+        {
+          "id": "step_example",
+          "ordinal": 1,
+          "kind": "patch",
+          "status": "verified",
+          "remote_account_id": "account_example",
+          "before": {
+            "name": "Example Care Old"
+          },
+          "intended": {
+            "name": "Example Care"
+          },
+          "after": {
+            "name": "Example Care"
+          }
+        }
+      ],
+      "error": null,
+      "updated_at": "2026-01-01T12:00:00Z"
+    },
+    "Error": {
+      "code": "stale_revision",
+      "message": "Proposal revision no longer current.",
+      "details": {},
+      "correlation_id": "corr_example"
+    },
+    "AIAnalysis": {
+      "id": "ai_example",
+      "revision_id": "rev_example",
+      "run_id": null,
+      "status": "unavailable",
+      "advisory": true,
+      "model": null,
+      "prompt_version": "v1",
+      "findings": [],
+      "recommendation": null,
+      "fallback_explanation": "Deterministic evidence is available.",
+      "created_at": "2026-01-01T12:00:00Z"
+    },
+    "TimelineEvent": {
+      "id": "time_example",
+      "kind": "source_snapshot",
+      "observed_at": "2026-01-01T12:00:00Z",
+      "effective_at": null,
+      "summary": "Example observation",
+      "reference_id": "snap_example"
+    },
+    "AuditEvent": {
+      "id": "event_example",
+      "event_type": "decision_recorded",
+      "correlation_id": "corr_example",
+      "happened_at": "2026-01-01T12:00:00Z",
+      "operator_id": "op_example",
+      "run_id": "run_example",
+      "revision_id": "rev_example",
+      "decision_id": "decision_example",
+      "detail": {
+        "decision": "approve"
+      }
+    },
+    "RuleVersion": {
+      "id": "rules_example",
+      "version": 1,
+      "status": "active",
+      "config": {},
+      "evaluation": null,
+      "created_at": "2026-01-01T12:00:00Z",
+      "promoted_at": "2026-01-01T12:00:00Z"
+    }
+  }
+}

@@ -24,3 +24,20 @@ Keep human decision state independent of execution/verification state. Conceptua
 
 ## Integrity
 Foreign keys, uniqueness on immutable proposal identity and operation checkpoints, persisted revision IDs, and transactional decisions. Never include secrets or actual source data in public fixtures. Concrete schema, field types and migrations are pending detailed design.
+
+## Round 7 SQL/JSON contract candidate
+[SQL schema v0.1](../../contracts/schema.sql) initializes local tables with foreign keys, JSON validity constraints and explicit relation/status values. App-level DTOs are defined in [OpenAPI](../../contracts/openapi.json), with synthetic examples in [fixtures](../../contracts/fixtures.json). SQLite JSON TEXT columns store validated, structured semantic payloads; identifiers, relationships, execution states and timestamps use explicit columns and keys. JSON fields must be parsed and validated at the Python repository/service boundary; never pass raw upstream payloads through the public application API. Local state is a read/decision/audit model, not a replicated authoritative CRM or general CRM editor.
+
+| SQL group | Application DTO/domain | Mapping |
+|---|---|---|
+| operators | Operator, OperatorConfig | config_json validated by supported adapter, never returns secrets |
+| rule_versions | RuleVersion | config_json and evaluation_json; promotion constraints |
+| runs | Run | scope, coverage, trigger, metrics_json and errors_json |
+| facilities, source_snapshots | Facility, FacilityFields, Evidence | canonical_json mapped to typed fields; raw_json retained privately |
+| crm_snapshots, account_links, ownership_observations, match_candidates | Account, Candidate, Signal, TimelineEvent | remote account IDs opaque; observations and evidence separated |
+| proposals, proposal_revisions | Proposal, ProposalDetail, Operation | immutable revisions, confidence/evidence/operation/preconditions JSON; decision/execution projections from related tables |
+| decisions, execution_attempts, execution_steps, execution_locks | Decision, Execution, Step | distinct decision/exec state; durable attempt/checkpoint data |
+| audit_events | AuditEvent | correlation IDs and details, append-only service |
+| ai_analyses, feedback | AIAnalysis, rule evaluation | safe trace/result, reviewer feedback separated from validated labels |
+
+The validated draft schema is not yet a migration executed against a real application database; Python serializers, repository transactions, backend validation and runtime tests remain to be implemented. SQL foreign keys alone cannot enforce cross-record authority, same-operator scope, proposal eligibility, or recovery safety; services enforce and test those invariants. No source credentials, real records, provider keys or private source URLs enter public schema/fixtures.

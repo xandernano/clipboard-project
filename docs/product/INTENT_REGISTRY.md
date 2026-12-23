@@ -16,8 +16,8 @@
 | INT-012 | Confirmed | User learns and can modify every backend module |
 | INT-013 | Confirmed | Contract-first bounded development and independent QA |
 | INT-014 | Confirmed | Explicit human authorization for every CRM mutation |
-| INT-015 | Proposed | Python/FastAPI and SQLite backend |
-| INT-016 | Proposed | React/Vite + TypeScript frontend contract |
+| INT-015 | Confirmed | Modular Python/FastAPI, Pydantic, SQLite with direct sqlite3 SQL, HTTPX, Beautiful Soup, RapidFuzz and Pytest |
+| INT-016 | Confirmed | TypeScript React/Vite frontend, generated types from application OpenAPI |
 | INT-017 | Confirmed | Configurable operator adapters, with registration/configuration controls |
 | INT-018 | Confirmed | Daily, manual full-scope and targeted reconciliation runs |
 | INT-019 | Confirmed | Individual decisions and explicit approval of selected eligible revisions in bulk |
@@ -25,7 +25,7 @@
 | INT-021 | Confirmed | Complete observed timeline: snapshots, ownership, proposals and decisions |
 | INT-022 | Confirmed | All planned workspace features, prioritized by development phase |
 | INT-023 | Confirmed | Deterministic multi-signal candidate scoring across all CRM parents; conflict-aware, ranked alternatives, historical account distinctions, versioned thresholds and explainable evidence |
-| INT-024 | Partial | Approval/recovery semantics confirmed; exact API schemas, status enum spellings and implementation contracts remain open |
+| INT-024 | Partial | Application OpenAPI/SQL v0.1 candidate and state names drafted; final integration verification and upstream write payloads remain unverified |
 | INT-025 | Confirmed | Rule configuration workspace with versioning, validation and testing before promotion |
 | INT-026 | Confirmed | Freeze feature scope to the existing agreed product capabilities; no expansion during discovery or implementation without an explicit trade-off and approval |
 | INT-027 | Confirmed | Gemini Developer API free-tier is the sole AI provider; no local model, other API or paid billing; preserve deterministic operation and safe data handling |
@@ -33,6 +33,7 @@
 | INT-029 | Confirmed | Gemini performs secondary evidence analysis, conflict analysis, advisory reviewer recommendations and assists controlled learning, never authoritative decisions or writes |
 | INT-030 | Confirmed | Immutable revision authorization, immediate guarded execution, freshness checks, decision and execution idempotency, scoped recovery, per-item batch outcomes, concurrency controls and verified audit |
 | INT-031 | Confirmed | Gemini advisory requests on demand/daily digest, validated structured output, evidence references, versioned traceability and deterministic non-AI fallback; controlled learning via evaluated version proposals and human promotion |
+| INT-032 | Confirmed | Local modular architecture, direct SQL transactions, typed REST contracts, consistent errors, durable run state, restricted local origins and backend-only secrets |
 
 Exact signal weights, numerical thresholds and source field mappings remain subject to fixture calibration and source-contract verification; architecture is confirmed.
 
