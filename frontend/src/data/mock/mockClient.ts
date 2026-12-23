@@ -62,9 +62,10 @@ export class MockReconciliationClient implements ReconciliationClient, Simulatio
   async revert(proposal: Proposal, rationale?: string) {
     await this.wait(this.readLatencyMs);
     const p = this.mustFind(proposal.id);
-    if (p.decision.state !== 'approved') throw new Error('Only an approved proposal can be reverted.');
+    if (p.decision.state !== 'approved' && p.decision.state !== 'rejected') throw new Error('Only an approved or rejected proposal can be reverted.');
     const revision = p.revision + 1;
-    this.log({ kind: 'revision', title: 'Approval reverted', detail: `${p.facilityName}: ${rationale || 'Approval reverted.'}`, actor: 'Reviewer', correlationId: p.execution.correlationId ?? '', policyVersion: p.policy.version, proposalId: p.id, revision, runId: p.runId });
+    const rejected = p.decision.state === 'rejected';
+    this.log({ kind: 'revision', title: rejected ? 'Rejection cancelled' : 'Approval reverted', detail: `${p.facilityName}: ${rationale || (rejected ? 'Rejection cancelled.' : 'Approval reverted.')}`, actor: 'Reviewer', correlationId: p.execution.correlationId ?? '', policyVersion: p.policy.version, proposalId: p.id, revision, runId: p.runId });
     this.patch(p.id, (x) => ({ ...x, revision, revisionId: `${x.id}_r${revision}`, decision: { state: 'pending', revision }, execution: { state: 'not_started', steps: [] }, previousApprovals: x.previousApprovals }));
     return structuredClone(this.mustFind(proposal.id));
   }

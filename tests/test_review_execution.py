@@ -116,6 +116,18 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(listed[0]['decision_state'],'pending')
         self.assertEqual(reopened['previous_approvals'][0]['decision_id'],d['id'])
         c.close()
+    def test_revert_cancels_rejection_and_reopens_proposal(self):
+        c=connect_database(self.s);original=list_proposals(c)[0]
+        d=decide(c,original['revision_id'],'reject','Not now')
+        reopened=revert_approval(c,original['id'],original['revision_id'],None,'Try again')
+        self.assertEqual(reopened['decision_state'],'pending')
+        self.assertNotEqual(reopened['revision_id'],original['revision_id'])
+        listed=[p for p in list_proposals(c) if p['id']==original['id']]
+        self.assertEqual(listed[0]['revision_id'],reopened['revision_id'])
+        self.assertEqual(listed[0]['decision_state'],'pending')
+        self.assertEqual(reopened['previous_approvals'][0]['decision_id'],d['id'])
+        self.assertEqual(reopened['previous_approvals'][0]['decision'],'reject')
+        c.close()
     # Change billing state after proposal generation and confirm that the mutation is never attempted.
     def test_stale_blocks_before_write(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id'];d=decide(c,rid,'approve',write_available=True)

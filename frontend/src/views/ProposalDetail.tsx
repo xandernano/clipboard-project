@@ -297,9 +297,9 @@ function DecisionCard({ p }: { p: Proposal }) {
         <button className="btn plain" disabled={busy} onClick={() => { setErr(null); setAsk('rejected'); }}>Reject this change</button></div>
         <p className="small faint" id="why-not">{cannotApprove ? (manual ? problem : 'You cannot approve this yet because there is nothing to send. You can edit the fields yourself, or reject it.') : manual ? 'Approving saves the fields you entered. Saving an edit does not change the CRM by itself.' : 'You will see exactly what will be sent before it is saved.'}</p>
         {err && !ask && <Notice tone="bad" title="Your edits were not saved">{err.message}</Notice>}</>}
-      {p.decision.state === 'rejected' && <p className="small dim">Nothing was sent to the CRM. This proposal will not come back unless the evidence changes.</p>}
-      {p.decision.state === 'approved' && client.revert && <RevertApproval p={p} />}
-      {(p.previousApprovals?.length ?? 0) > 0 && <div className="prev-approvals"><h3>Previous approvals</h3><ul>{p.previousApprovals!.map((a) => <li key={a.decisionId}><b>Revision {a.revision}</b><span className="small dim">Approved {stamp(a.at)}{a.rationale ? `. ${a.rationale}` : ''}</span></li>)}</ul></div>}
+      {p.decision.state === 'rejected' && <p className="small dim">Nothing was sent to the CRM. You can cancel this rejection and decide again.</p>}
+      {(p.decision.state === 'approved' || p.decision.state === 'rejected') && client.revert && <RevertApproval p={p} />}
+      {(p.previousApprovals?.length ?? 0) > 0 && <div className="prev-approvals"><h3>Previous decisions</h3><ul>{p.previousApprovals!.map((a) => <li key={a.decisionId}><b>Revision {a.revision}</b><span className="small dim">{a.decision === 'rejected' ? 'Rejected' : 'Approved'} {stamp(a.at)}{a.rationale ? `. ${a.rationale}` : ''}</span></li>)}</ul></div>}
       <Sheet open={!!ask} onClose={() => { if (!busy) { setAsk(null); setErr(null); } }} title={ask === 'approved' ? 'Approve this change' : 'Reject this change'}>
         <div className="row"><Icon3D name={ask === 'approved' ? CLASS[p.classification].icon : 'stamp'} size={72} loop /><h2>{ask === 'approved' ? 'Approve' : 'Reject'} this change for {p.facilityName}?</h2></div>
         {ask === 'approved' ? <>
@@ -317,20 +317,22 @@ function DecisionCard({ p }: { p: Proposal }) {
 
 function RevertApproval({ p }: { p: Proposal }) {
   const client = useClient(), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const rejected = p.decision.state === 'rejected';
+  const label = rejected ? 'Cancel this rejection' : 'Revert this approval';
   const send = async () => {
     if (!client.revert || busy) return;
     setBusy(true); setErr(null);
-    try { await client.revert(p, 'Approval reverted.'); setOpen(false); window.location.hash = `#/proposals/${p.id}`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    try { await client.revert(p, rejected ? 'Rejection cancelled.' : 'Approval reverted.'); setOpen(false); window.location.hash = `#/proposals/${p.id}`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   };
   return <>
-    <button type="button" className="btn plain" onClick={() => setOpen(true)}>Revert this approval</button>
-    <Sheet open={open} onClose={() => { if (!busy) setOpen(false); }} title="Revert this approval">
-      <h2>Revert this approval for {p.facilityName}?</h2>
-      <p className="dim">The CRM values from before this approval will be restored. The proposal will open again so you can edit it and decide again.</p>
-      {p.operations.some((o) => o.verb === 'Create') && <p className="dim">A new account cannot be deleted. It will be marked inactive instead.</p>}
-      {err && <Notice tone="bad" title="This approval was not reverted">{err}</Notice>}
+    <button type="button" className="btn plain" onClick={() => setOpen(true)}>{label}</button>
+    <Sheet open={open} onClose={() => { if (!busy) setOpen(false); }} title={label}>
+      <h2>{rejected ? `Cancel this rejection for ${p.facilityName}?` : `Revert this approval for ${p.facilityName}?`}</h2>
+      <p className="dim">{rejected ? 'The rejection will be cancelled. The proposal will open again so you can edit it and decide again. Nothing is sent to the CRM.' : 'The CRM values from before this approval will be restored. The proposal will open again so you can edit it and decide again.'}</p>
+      {!rejected && p.operations.some((o) => o.verb === 'Create') && <p className="dim">A new account cannot be deleted. It will be marked inactive instead.</p>}
+      {err && <Notice tone="bad" title={rejected ? 'This rejection was not cancelled' : 'This approval was not reverted'}>{err}</Notice>}
       <div className="row wrap end"><button type="button" className="btn plain" disabled={busy} onClick={() => setOpen(false)}>Cancel</button><button type="button" className="btn ring primary" disabled={busy} onClick={send}>{busy ? 'Reverting' : 'Revert and reopen'}</button></div>
       <button type="button" className="icon-btn close" aria-label="Close" disabled={busy} onClick={() => setOpen(false)}><X size={18} weight="bold" /></button>
     </Sheet>

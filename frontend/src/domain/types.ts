@@ -58,7 +58,7 @@ export interface ManualEdit { action: ManualAction; accountId: string; fields: M
 // A proposal includes the revision, evidence, policy result, suggested operations, decision and execution. Keep those distinct.
 export interface Proposal {
   manualEdit?: ManualEdit;
-  previousApprovals?: { decisionId: string; revisionId: string; revision: number; at: string; rationale: string | null; execution: string }[];
+  previousApprovals?: { decisionId: string; revisionId: string; revision: number; at: string; rationale: string | null; execution: string; decision?: 'approved' | 'rejected' }[];
   id: string; revision: number; revisionId?: string; editableFields?: string[]; facilityId: string; facilityName: string; place: string; operatorId: string; runId: string;
   classification: Exclude<Classification, 'unchanged'>; severity: Severity;
   /** Weighted signal score, 0 to 100. A ranking aid, not a probability. */

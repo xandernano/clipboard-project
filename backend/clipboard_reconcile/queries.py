@@ -50,9 +50,9 @@ def proposal_view(conn,row,detail=False,manual=True):
         operations.append({'ordinal':i,'kind':op['kind'],'account_id':op.get('account_id'),'depends_on_ordinal':1 if '$created_account_id' in op['fields'].values() else None,
           'changes':[{'field':k,'before':before.get(k),'after':v,'source':'policy' if k in ('status','parent_id','successor_id','duplicate_id','note') else 'source','evidence_ids':['policy']} for k,v in op['fields'].items()]})
     previous=[]
-    for d in conn.execute('SELECT d.*, v.revision_number FROM decisions d JOIN proposal_revisions v ON v.id=d.revision_id WHERE v.proposal_id=? AND d.decision=? ORDER BY d.decided_at DESC',(row['proposal_id'],'approve')).fetchall():
+    for d in conn.execute("SELECT d.*, v.revision_number FROM decisions d JOIN proposal_revisions v ON v.id=d.revision_id WHERE v.proposal_id=? AND d.decision IN ('approve','reject') ORDER BY d.decided_at DESC",(row['proposal_id'],)).fetchall():
         ex=conn.execute('SELECT status FROM execution_attempts WHERE decision_id=? ORDER BY attempt_number DESC LIMIT 1',(d['id'],)).fetchone()
-        previous.append({'decision_id':d['id'],'revision_id':d['revision_id'],'revision_number':d['revision_number'],'decided_at':d['decided_at'],'rationale':d['rationale'],'execution_state':ex[0] if ex else 'not_started'})
+        previous.append({'decision_id':d['id'],'revision_id':d['revision_id'],'revision_number':d['revision_number'],'decided_at':d['decided_at'],'rationale':d['rationale'],'execution_state':ex[0] if ex else 'not_started','decision':d['decision']})
     from .advice import PROMPT_VERSION
     analysis=conn.execute('SELECT * FROM ai_analyses WHERE revision_id=? AND prompt_version=? ORDER BY created_at DESC LIMIT 1',(row['id'],PROMPT_VERSION)).fetchone()
     from .advice import analysis_view

@@ -322,18 +322,20 @@ REVERT_NOTE = 'Created in error. This approval was reverted.'
 
 
 def revert_approval(conn, pid, expected_revision_id, writer=None, rationale=None):
-    """Undo an approval and reopen the proposal so it can be edited again."""
-    rationale = (rationale or '').strip() or 'Approval reverted.'
+    """Undo an approval or a rejection and reopen the proposal so it can be edited again."""
     conn.execute('BEGIN IMMEDIATE')
     try:
         row = conn.execute(REVISION_SELECT + ' WHERE v.id=?', (expected_revision_id,)).fetchone()
         if not row or row['proposal_id'] != pid:
             raise ReviewError('Revision does not belong to proposal.')
-        if expected_revision_id not in active_revisions(conn, row['operator_id']):
+        latest = conn.execute('SELECT id FROM proposal_revisions WHERE proposal_id=? ORDER BY revision_number DESC LIMIT 1', (pid,)).fetchone()
+        if expected_revision_id not in active_revisions(conn, row['operator_id']) and (not latest or latest['id'] != expected_revision_id):
             raise ReviewError('This proposal is out of date. Refresh the review queue and try again.')
         decision = conn.execute('SELECT * FROM decisions WHERE revision_id=?', (expected_revision_id,)).fetchone()
-        if not decision or decision['decision'] != 'approve':
-            raise ReviewError('Only an approved proposal can be reverted.')
+        if not decision or decision['decision'] not in ('approve', 'reject'):
+            raise ReviewError('Only an approved or rejected proposal can be reverted.')
+        rejected = decision['decision'] == 'reject'
+        rationale = (rationale or '').strip() or ('Rejection reverted.' if rejected else 'Approval reverted.')
         if conn.execute('SELECT 1 FROM execution_locks WHERE decision_id=?', (decision['id'],)).fetchone():
             raise ReviewError('This approval is still being sent. Wait until it finishes before reverting it.')
         attempt = conn.execute('SELECT * FROM execution_attempts WHERE decision_id=? ORDER BY attempt_number DESC LIMIT 1', (decision['id'],)).fetchone()
@@ -391,19 +393,28 @@ def revert_approval(conn, pid, expected_revision_id, writer=None, rationale=None
             expected = loads(row['preconditions_json'])
         ev = loads(row['evidence_json'])
         rid = uid(); ts = now()
-        ev.setdefault('evidence', []).append({'id': 'revert-' + rid, 'source_kind': 'reviewer', 'observed_at': ts, 'label': 'Approval reverted', 'reference': None, 'details': {'reverted_revision_id': expected_revision_id, 'decision_id': decision['id'], 'restored': restored, 'rationale': rationale}})
+        label = 'Rejection reverted' if rejected else 'Approval reverted'
+        ev.setdefault('evidence', []).append({'id': 'revert-' + rid, 'source_kind': 'reviewer', 'observed_at': ts, 'label': label, 'reference': None, 'details': {'reverted_revision_id': expected_revision_id, 'decision_id': decision['id'], 'decision': decision['decision'], 'restored': restored, 'rationale': rationale}})
         confidence = loads(row['confidence_json'])
-        confidence['explanation'] = 'This approval was reverted. Edit the fields and decide again.'
-        reason = 'This approval was reverted. Edit the fields and decide again.'
+        reason = 'This rejection was cancelled. Edit the fields and decide again.' if rejected else 'This approval was reverted. Edit the fields and decide again.'
+        confidence['explanation'] = reason
         fingerprint = digest([pid, row['eligibility'], ops, expected, 'reopened', rid])
         latest_number = conn.execute('SELECT MAX(revision_number) FROM proposal_revisions WHERE proposal_id=?', (pid,)).fetchone()[0]
         conn.execute('INSERT INTO proposal_revisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (rid, pid, row['id'], row['run_id'], row['rule_version_id'], latest_number + 1, fingerprint, row['classification'], row['eligibility'], js(confidence), js(ev), js(ops), js(expected), reason, ts))
-        for run in conn.execute("SELECT id,metrics_json FROM runs WHERE operator_id=? AND status='completed'", (row['operator_id'],)).fetchall():
+        placed = False
+        completed = conn.execute("SELECT id,metrics_json FROM runs WHERE operator_id=? AND status='completed' ORDER BY created_at,id", (row['operator_id'],)).fetchall()
+        for run in completed:
             m = loads(run['metrics_json'])
             if expected_revision_id in m.get('active_revision_ids', []):
                 m['active_revision_ids'] = [rid if x == expected_revision_id else x for x in m['active_revision_ids']]
                 conn.execute('UPDATE runs SET metrics_json=? WHERE id=?', (js(m), run['id']))
-        audit(conn, 'proposal_reverted', row['operator_id'], row['run_id'], {'rationale': rationale, 'reverted_decision_id': decision['id'], 'restored': restored}, rid, decision['id'])
+                placed = True
+        if not placed and completed:
+            latest_run = completed[-1]
+            m = loads(latest_run['metrics_json'])
+            m['active_revision_ids'] = [*m.get('active_revision_ids', []), rid]
+            conn.execute('UPDATE runs SET metrics_json=? WHERE id=?', (js(m), latest_run['id']))
+        audit(conn, 'proposal_reverted', row['operator_id'], row['run_id'], {'rationale': rationale, 'reverted_decision_id': decision['id'], 'decision': decision['decision'], 'restored': restored}, rid, decision['id'])
         conn.commit()
         return get_proposal(conn, pid, rid)
     except Exception:

@@ -4585,6 +4585,10 @@
           },
           "execution_state": {
             "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["approve", "reject"]
           }
         },
         "required": [

@@ -83,7 +83,7 @@ function Ready({ all }: { all: Proposal[] }) {
         <div className="q-main"><div className="row wrap"><b className="q-name">{p.facilityName}</b><ClassTag cls={p.classification} />{p.severity === 'high' && <span className="sev">High severity</span>}{picked && <span className="q-picked-tag">Selected</span>}</div><p className="dim">{p.reason}</p>{p.headlineChange ? <BeforeAfter {...p.headlineChange} /> : <span className="small faint">No change is proposed until the match is settled</span>}</div>
         <div className="q-side"><Score value={p.score} /><DecisionMark state={p.decision.state} /><ExecutionTrack execution={p.execution} /></div>
         <div className="q-age small faint"><span>{day(p.observedAt)}</span><span>{p.place}</span></div>
-      </Link></div></li>; })}</ul> : <div className="glass card"><Blank icon="lens" title="No proposals match these filters" action={<button className="btn plain" onClick={() => setQ({}, { replace: true })}>Clear filters</button>}>{pending} proposals still need a decision.</Blank></div>}
+      </Link>{(p.decision.state === 'approved' || p.decision.state === 'rejected') && client.revert && <Link className="btn plain sm" to={`/proposals/${p.id}${p.revisionId ? '?revision_id=' + encodeURIComponent(p.revisionId) : ''}`} state={{ from: `/queue${loc.search}` }}>{p.decision.state === 'rejected' ? 'Cancel rejection' : 'Revert approval'}</Link>}</div></li>; })}</ul> : <div className="glass card"><Blank icon="lens" title="No proposals match these filters" action={<button className="btn plain" onClick={() => setQ({}, { replace: true })}>Clear filters</button>}>{pending} proposals still need a decision.</Blank></div>}
     </>
   );
 }
