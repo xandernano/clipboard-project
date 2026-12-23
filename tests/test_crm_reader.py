@@ -1,3 +1,5 @@
+# Test the upstream read adapter with intercepted HTTP calls and invented records. No live CRM requests are made.
+
 from pathlib import Path
 import unittest
 import httpx
@@ -11,6 +13,7 @@ class CrmReaderTests(unittest.TestCase):
         self.records = [{"id": "01", "name": "Example", "postal_code": "00123", "lifetime_revenue": 12, "outstanding_ar": None},
                         {"id": "02", "name": "Example 2"}]
 
+    # Assert the actual request method, authentication and page traversal rather than only checking returned objects.
     def test_readonly_pagination_and_auth(self):
         observed = []
         def handler(request):
@@ -29,6 +32,7 @@ class CrmReaderTests(unittest.TestCase):
         self.assertIsNone(rows[0].outstanding_ar)
         self.assertEqual(len(observed), 3)
 
+    # Missing records must prevent the census from being used as evidence of absence.
     def test_incomplete_page_blocks(self):
         def handler(request):
             return httpx.Response(200, json={"data": [], "total": 2, "page": 1, "page_size": 50})
@@ -43,6 +47,7 @@ class CrmReaderTests(unittest.TestCase):
             with self.assertRaises(CrmReadError):
                 reader.all_accounts()
 
+    # Protect the difference between no outstanding balance and unavailable billing information.
     def test_unknown_money_not_zero(self):
         for value in (None, "broken", "NaN", True, -1):
             self.assertIsNone(money_or_unknown(value))

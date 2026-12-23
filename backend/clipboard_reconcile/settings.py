@@ -10,6 +10,7 @@ class ConfigurationError(ValueError):
     """Invalid local configuration."""
 
 
+# Keep credentials off the object representation so ordinary logging cannot print them.
 @dataclass(frozen=True)
 class Settings:
     database_path: Path
@@ -20,14 +21,17 @@ class Settings:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
+        # Tests pass their own environment mapping rather than borrowing real credentials.
         values = os.environ if env is None else env
 
         def optional(name: str) -> str | None:
             return values.get(name, "").strip() or None
 
+        # The database is local state. Change this path to run an isolated exercise without touching the review history.
         path = optional("RECONCILE_DB_PATH") or "state/reconciliation.sqlite3"
         crm_base = optional("CRM_API_BASE_URL")
         if crm_base:
+            # Accept only HTTPS endpoints without embedded secrets. The token belongs in the authorization header.
             parsed = urlsplit(crm_base)
             if (parsed.scheme != "https" or not parsed.hostname or parsed.username
                     or parsed.password or parsed.query or parsed.fragment):

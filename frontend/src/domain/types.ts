@@ -1,4 +1,6 @@
-/* PROVISIONAL TYPES. These describe what the prototype displays. They are not a backend contract.
+// These types describe screen models after transport conversion. Generated backend wire types live in data/wire.ts.
+
+/* UI TYPES. These describe what the application displays. They are not the backend wire contract.
    Replace them with types generated from the frozen OpenAPI document when it exists (see docs/INTEGRATION.md). */
 
 export type Classification = 'unchanged' | 'correction' | 'create' | 'duplicate' | 'absent' | 'uncertain' | 'protected_transition';
@@ -16,6 +18,7 @@ export type Severity = 'high' | 'medium' | 'low';
 /** ISO 8601 timestamp, always UTC in the fixtures. */
 export type Instant = string;
 
+// An observed website record has its own source reference and time. It is not a writable account.
 export interface WebsiteRecord {
   name: string; address: string; city: string; state: string; phone: string | null; care: string[];
   url: string; snapshotId: string; observedAt: Instant;
@@ -46,6 +49,7 @@ export interface Advisory { state: 'ready' | 'unavailable'; summary?: string; su
 
 export interface RefreshedRevision { revision: number; observedAt: Instant; whatChanged: Change[] }
 
+// A proposal includes the revision, evidence, policy result, suggested operations, decision and execution. Keep those distinct.
 export interface Proposal {
   id: string; revision: number; revisionId?: string; editableFields?: string[]; facilityId: string; facilityName: string; place: string; operatorId: string; runId: string;
   classification: Exclude<Classification, 'unchanged'>; severity: Severity;
@@ -74,6 +78,7 @@ export interface Facility {
 }
 
 export interface RunCheck { label: string; ok: boolean; detail: string }
+// Run state and coverage belong to the source ingestion, not to the separate execution status of individual proposals.
 export interface Run {
   id: string; operatorId: string; trigger: 'schedule' | 'manual'; startedAt: Instant; endedAt: Instant | null; state: RunState;
   listedPages: number; readPages: number; facilitiesFound: number | null; crmAccounts: number | null; matched: number | null;

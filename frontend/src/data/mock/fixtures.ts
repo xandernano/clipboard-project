@@ -1,3 +1,5 @@
+// Invented test data for browser and unit QA only. Do not add real CRM exports or keys to these fixtures.
+
 /* FICTIONAL FIXTURES. Every facility, parent, person-free role, ID and URL here is invented.
    URLs use the reserved example.test domain. Counts shown in the UI are computed from these records, never typed in. */
 import type {
@@ -22,6 +24,7 @@ const acct = (n: number, facilityId: string | null, name: string, parent: string
   id: `acct_${String(n).padStart(5, '0')}`, facilityId, name, parent, address, city, state, phone, care, role, protectedHistory, observedAt: at(0, 6, 2),
 });
 
+// Construct field comparisons for fixture scenarios. The live adapter obtains evidence from the Python API.
 export function compare(a: CrmAccount | undefined, w: WebsiteRecord | null): FieldComparison[] {
   const row = (field: string, crm: string | null, website: string | null, note?: string): FieldComparison => ({ field, crm, website, agrees: crm !== null && crm === website, note });
   return [
@@ -38,6 +41,7 @@ const sig = (label: string, detail: string, contribution: number, reference: str
 const op = (verb: Operation['verb'], target: string, summary: string, changes: Change[]): Operation => ({ id: `${verb}-${target}`.toLowerCase(), verb, target, summary, changes });
 const ch = (field: string, before: string | null, after: string): Change => ({ field, before, after });
 
+// Represent the intended execution steps in a test-friendly format.
 export function stepsFor(ops: Operation[]): ExecutionStep[] {
   return [
     { id: 'check', kind: 'check', label: 'Read the live record and check preconditions', state: 'waiting' },
@@ -78,6 +82,7 @@ const ADVICE: Partial<Record<Proposal['classification'], { summary: string; sugg
 const LIVE = 'The live CRM record still matches the values shown here';
 const OWN = 'No other approved proposal is changing the same account';
 
+// Each invented proposal exercises a different category or review outcome. Add a scenario here when testing a new UI state.
 function buildProposals(): Proposal[] {
   const out: Proposal[] = [];
   { const loc: Loc = ['412 Fenwick Road', 'Larkspur Falls', 'OR']; const w = site('alder-creek', 'Fernmoor at Alder Creek', loc, '555-0112', [AL, MC]); const a = acct(118, 'fac_001', 'Alder Creek Residence', FERN, loc, '555-0112', [AL, MC]);
@@ -209,6 +214,7 @@ function historyFor(p: Proposal): HistoryEvent[] {
   return h.sort((a, b) => a.at.localeCompare(b.at));
 }
 
+// Include unchanged facilities so the dashboard can be tested with more than the review queue.
 function buildFacilities(proposals: Proposal[]): Facility[] {
   const flagged = proposals.map((p): Facility => {
     const base = p.website ?? p.accounts[0]!;
@@ -226,6 +232,7 @@ function buildFacilities(proposals: Proposal[]): Facility[] {
 
 /* Accounts under this operator that match nothing on the website and nothing in the proposals. None in this fixture set,
    so the account census is the sum of the accounts on the facilities. */
+// Include complete and partial run history so missing metrics and coverage warnings can be exercised.
 function buildRuns(proposals: Proposal[], facilities: Facility[]): Run[] {
   const count = (c: Classification) => proposals.filter((p) => p.classification === c).length;
   const web = facilities.filter((f) => f.website).length, crm = new Set(facilities.flatMap((f) => f.accounts.map((a) => a.id))).size;

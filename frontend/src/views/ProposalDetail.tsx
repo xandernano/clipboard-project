@@ -1,3 +1,5 @@
+// Compares the saved source and CRM evidence, shows exact intended changes, records a decision and displays execution feedback.
+
 import { ArrowSquareOut, CheckCircle, Circle, CircleNotch, MinusCircle, Question, ShieldCheck, WarningDiamond, X, XCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -15,6 +17,7 @@ export function ProposalDetail() {
   return <ReadView back={back} read={useRead(`proposal:${id}:${revisionId??''}`, (c) => c.proposal(id,revisionId))}>{(p) => <>{back}<Ready p={p} /></>}</ReadView>;
 }
 
+// Keep the evidence and decision actions together for the revision currently being shown.
 function Ready({ p }: { p: Proposal }) {
   const c = CLASS[p.classification], started = p.execution.state !== 'not_started';
   return (
@@ -31,6 +34,7 @@ function Ready({ p }: { p: Proposal }) {
 }
 
 /* ---- the seam: where the sources agree the bar is one piece, where they differ it is split ---- */
+// Compare a source with each relevant CRM candidate, including duplicate copies. Do not select an account just because it ranks first.
 function Seam({ p }: { p: Proposal }) {
   const cands = Object.keys(p.candidateComparisons), many = cands.length > 1, duplicate = p.classification === 'duplicate';
   const [pick, setPick] = useState((duplicate ? cands[1] : cands[0]) ?? ''), rows = many ? p.candidateComparisons[pick] ?? p.comparison : p.comparison;
@@ -51,6 +55,7 @@ function Seam({ p }: { p: Proposal }) {
   );
 }
 
+// This is the proposed operation preview, or the applied change only when verified. It is not a direct editor of CRM values.
 function Writes({ p }: { p: Proposal }) {
   return <section className="glass card"><h2>{p.operations.length ? (p.execution.state === 'verified' ? 'What was written' : 'What would be written') : 'Nothing would be written'}</h2>
     {!p.operations.length && <p className="dim mt">{p.policy.explanation}</p>}
@@ -58,6 +63,7 @@ function Writes({ p }: { p: Proposal }) {
     {p.operations.length > 1 && <p className="small dim">These run in order. If one fails, the rest do not start.</p>}</section>;
 }
 
+// Signal contributions explain the candidate ranking; a high score is not proof or permission to write.
 function Evidence({ p }: { p: Proposal }) {
   const top = Math.max(1,...p.signals.map((s) => s.contribution));
   return <section className="glass card"><div className="row wrap"><h2>Evidence</h2><span className="push"><Score value={p.score} long /></span></div><p className="small dim">Signals support the ranking; the score is not a probability.</p>{p.evidenceConfidence&&<dl className="kv"><div><dt>Identity evidence</dt><dd>{p.evidenceConfidence.identity===null?"Unresolved":Math.round(p.evidenceConfidence.identity*100)+" of 100"}</dd></div><div><dt>Ownership evidence</dt><dd>{p.evidenceConfidence.ownership===null?"Undetermined":"Direct observation"}</dd></div><div><dt>Change evidence</dt><dd>{p.evidenceConfidence.change===null?"Undetermined":"Observed discrepancy"}</dd></div></dl>}
@@ -74,9 +80,11 @@ function Technical({ p }: { p: Proposal }) {
 }
 
 /* ---- deciding ---- */
+// A human must confirm the exact revision. Backend policy and fresh CRM checks remain authoritative.
 function DecisionCard({ p }: { p: Proposal }) {
   const client = useClient(), [ask, setAsk] = useState<'approved' | 'rejected' | null>(null), [busy, setBusy] = useState(false), [why, setWhy] = useState(''), [err, setErr] = useState<Error | null>(null);
   const open = p.decision.state === 'pending', blocked = p.policy.outcome === 'blocked';
+  // Guard the action while the previous request is in flight. Do not replay an approval if a remote outcome is uncertain.
   const send = async () => { if (!ask || busy) return; setBusy(true); setErr(null); try { await client.decide({ proposalId: p.id, revision: p.revision, revisionId: p.revisionId, decision: ask, rationale: why.trim() || undefined }); setAsk(null); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { setErr(e as Error); } finally { setBusy(false); } };
   return (
     <section className="glass card decide"><h2>{open ? 'Your decision' : p.decision.state === 'approved' ? 'Approved' : 'Rejected'}</h2>
@@ -101,6 +109,7 @@ function DecisionCard({ p }: { p: Proposal }) {
   );
 }
 
+// The optional evidence summary can fail without preventing ordinary human evidence review.
 function Advisory({ p }: { p: Proposal }) {
   const a = p.advisory, client=useClient(), [busy,setBusy]=useState(false),[err,setErr]=useState('');
 
@@ -116,6 +125,7 @@ function StepGlyph({ s }: { s: StepState }) {
   const G = { waiting: Circle, running: CircleNotch, done: CheckCircle, failed: XCircle, unknown: Question, skipped: MinusCircle }[s];
   return <><G size={24} weight={s === 'waiting' ? 'regular' : s === 'running' || s === 'unknown' ? 'bold' : 'fill'} className={s === 'running' ? 'turn' : ''} aria-hidden /><span className="st-word">{word}</span></>;
 }
+// Keep stale, failed and uncertain execution distinct from success. An uncertain write must be investigated, not resubmitted.
 function ExecutionPanel({ p }: { p: Proposal }) {
   const e = p.execution, client = useClient(), [busy, setBusy] = useState(false), tone = EXECUTION[e.state].tone;
   return (
@@ -131,6 +141,7 @@ function ExecutionPanel({ p }: { p: Proposal }) {
   );
 }
 
+// Manual corrections become a new proposal revision. The backend validates editable fields and rechecks the billing policy.
 function RevisionEditor({p}:{p:Proposal}){
  const client=useClient(),[alternative,setAlternative]=useState(''),[edits,setEdits]=useState<Record<string,string>>({}),[rationale,setRationale]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState('');
  if(!client.revise||!p.editableFields?.length||p.decision.state!=='pending')return null;

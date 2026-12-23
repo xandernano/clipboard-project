@@ -1,3 +1,5 @@
+// Shared chart rendering from already-computed values; the chart never determines CRM policy.
+
 import { useState, type ReactNode } from 'react';
 
 /** A figure with its period and denominator in the caption, and the same numbers as a table one click away. */
@@ -11,6 +13,7 @@ export function Trend({ pts, unit, min, max, height = 176, label }: { pts: Pt[];
   const [hot, setHot] = useState<number | null>(null);
   const W = 520, H = height, L = 40, R = 22, T = 22, B = 26, n = pts.length;
   const x = (i: number) => L + (i * (W - L - R)) / Math.max(1, n - 1), y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - T - B);
+  // Break the trend line when a value is missing, rather than drawing an invented connection through it.
   const segs: string[] = []; let cur = '';
   pts.forEach((p, i) => { if (p.y === null) { if (cur) segs.push(cur); cur = ''; } else cur += `${cur ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.y).toFixed(1)}`; }); if (cur) segs.push(cur);
   const last = pts.findLastIndex((p) => p.y !== null), show = hot ?? last, sp = pts[show];
@@ -30,10 +33,12 @@ export function Trend({ pts, unit, min, max, height = 176, label }: { pts: Pt[];
   );
 }
 export interface Bar { label: string; value: number; color: string; mark?: ReactNode }
+// Scale bars relative to the largest observed count and present the actual values in the surrounding figure.
 export function Bars({ rows, of, unit }: { rows: Bar[]; of: number; unit: string }) {
   const top = Math.max(1, ...rows.map((r) => r.value));
   return <ul className="hbars">{rows.map((r) => <li key={r.label} title={`${r.value} of ${of} ${unit}`}><span>{r.mark ?? r.label}</span><span className="tr"><i style={{ width: `${(r.value / top) * 100}%`, background: r.color }} /></span><b>{r.value}</b></li>)}</ul>;
 }
+// Display grouped daily counts while retaining gaps for incomplete observations.
 export function Columns({ days, series }: { days: { x: string; v: number[]; gap?: boolean }[]; series: { label: string; color: string; hatch?: boolean }[] }) {
   const top = Math.max(1, ...days.map((d) => d.v.reduce((a, b) => a + b, 0)));
   return <><ul className="legend">{series.map((s) => <li key={s.label}><i style={{ background: s.color }} />{s.label}</li>)}</ul>

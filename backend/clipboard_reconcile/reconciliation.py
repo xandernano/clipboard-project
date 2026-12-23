@@ -15,12 +15,14 @@ from .policy import facility_plan,duplicate_plan,absence_plan,Plan
 
 def now(): return datetime.now(timezone.utc).isoformat()
 def uid(): return uuid4().hex
+# Stable JSON is used to compare evidence and build repeatable hashes. Key order must not change the meaning.
 def js(value): return json.dumps(value,sort_keys=True,separators=(',',':'),default=str)
 def digest(value): return hashlib.sha256(js(value).encode()).hexdigest()
 def loads(value): return json.loads(value)
 def fields(value): return {k:getattr(value,k) for k in ('name','address','city','state','postal_code','care_offerings')}
 def canonical_account(a):
     return {k:v for k,v in asdict(a).items() if k!='raw'}
+# Exclude mutable metadata that does not change the approved fields or billing evidence from freshness comparisons.
 def stable_account(a):
     return {k:v for k,v in canonical_account(a).items() if k not in ('updated_at','parent_name')}
 
@@ -28,6 +30,7 @@ def stable_account(a):
 def seed(conn, name, source_url):
     """Configure the first operator locally, no identifiers or endpoints in source control."""
     if not name or not source_url: raise ValueError('Set OPERATOR_NAME and OPERATOR_SOURCE_URL.')
+    # Use a stable operator identity so daily runs reuse the same history instead of creating duplicate workspaces.
     operator_id=digest([name,source_url])[:24]
     timestamp=now()
     conn.execute('INSERT OR IGNORE INTO operators VALUES (?,?,?,?,?,?,?,?)',
@@ -43,6 +46,7 @@ def audit(conn,kind,operator,run,detail,revision=None,decision=None):
 
 
 def upsert_facility(conn,operator_id,loc):
+    # Match existing facility identity by source link first, then by physical location, retaining its timeline across renames.
     canonical=fields(loc); key=digest([street(loc.address),norm(loc.city),loc.state])
     old=conn.execute('SELECT f.id FROM facilities f JOIN source_snapshots s ON s.facility_id=f.id WHERE f.operator_id=? AND s.source_ref=? ORDER BY s.observed_at DESC LIMIT 1',(operator_id,loc.source_ref)).fetchone()
     existing=old or conn.execute('SELECT id FROM facilities WHERE operator_id=? AND canonical_key=?',(operator_id,key)).fetchone()
@@ -55,6 +59,7 @@ def upsert_facility(conn,operator_id,loc):
     return fid
 
 
+# Build human-readable evidence alongside scores; confidence is not proof of identity or permission to write.
 def candidate_details(ranked,loc):
     mapping={'name_similarity':('name',norm),'street_exact':('address',street),
              'city_exact':('city',norm),'state_exact':('state',norm),'postal_exact':('postal_code',zip5)}
@@ -70,6 +75,7 @@ def candidate_details(ranked,loc):
             for n,c in enumerate(ranked[:8],1)]
 
 
+# Create or reuse an exact semantic revision. Keep the proposal identity separate from the run that observed it.
 def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
     ts=now(); target=plan.account_id or 'new'
     pid=digest([op,fid,target,plan.classification])[:32]
@@ -102,6 +108,7 @@ def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
     return rid
 
 
+# This is the common read-only entry point for daily, manual and targeted runs. Only the explicit review path can write the CRM.
 def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility_id=None, source_loader=scrape, account_loader=None):
     initialize_database(settings)
     conn=connect_database(settings)
@@ -119,10 +126,12 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
           (rid,operator_id,rule['id'],'targeted' if facility_id else trigger,'facility' if facility_id else 'operator',
            facility_id,'running','unknown',ts,None,ts,js({}),js([])))
         try:
+            # Fetch both sources before evaluating changes, using injected loaders for isolated tests.
             source=source_loader(config['source_url'])
             if account_loader: accounts=account_loader()
             else:
                 with CrmReader(settings,ASSESSMENT_MAPPING) as client: accounts=client.all_accounts()
+            # Resolve the configured parent account uniquely. Exclude parent records from facility matching but search across all remaining accounts.
             parents={a.parent_id for a in accounts if a.parent_id}
             parent_candidates=[a for a in accounts if norm(a.name).removesuffix(' parent account')==norm(operator['name']) and a.id in parents]
             if len(parent_candidates)!=1: raise ValueError('Exactly one configured parent account must be established.')
@@ -131,6 +140,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             previous=conn.execute("SELECT metrics_json FROM runs WHERE operator_id=? AND status='completed' AND scope_kind='operator' ORDER BY created_at DESC LIMIT 1",(operator_id,)).fetchone()
             prev_metrics=loads(previous[0]) if previous else {}
             errors=list(source.errors)
+            # A sudden large source count drop is a possible scrape failure, not evidence to retire many facilities.
             if prev_metrics.get('locations',0) and len(source.locations)<.8*prev_metrics['locations']:
                 errors.append('Website location count dropped by more than 20%.')
             checks=[{'label':'Website coverage','ok':source.complete and not errors,'detail':f'{len(source.locations)} locations; {len(errors)} coverage errors'}]
@@ -142,6 +152,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                 checks.append({'label':'CRM census change','ok':abs(change)<=.2,'detail':f'{change:+.1%} versus last complete run'})
             complete=source.complete and not errors
             conn.execute('BEGIN IMMEDIATE')
+            # Persist the observations used by this run before proposing changes. The reviewer needs the exact evidence, not later live data.
             account_ids={}
             for a in accounts:
                 sid=uid(); account_ids[a.id]=sid
@@ -154,6 +165,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                 conn.execute('INSERT INTO ownership_observations VALUES (?,?,?,?,?,?,?,?)',(uid(),fid,operator_id,ssid,None,ts,None,js({'source':'operator website'})))
                 hit,dups,ranked,outcome=resolve(loc,facility_accounts,rules)
                 resolutions.append((loc,fid,hit,dups,ranked,outcome))
+            # Resolve all facilities before assigning accounts. Two locations claiming the same account must not both receive a confident match.
             assignments={}
             for _,fid,hit,_,_,_ in resolutions:
                 if hit: assignments.setdefault(hit.account.id,set()).add(fid)
@@ -162,6 +174,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                 previous_rate=prev_metrics.get('matched',0)/prev_metrics['locations']
                 delta=resolved_count/len(source.locations)-previous_rate
                 checks.append({'label':'Match coverage change','ok':delta>=-.05,'detail':f'{delta*100:+.1f} percentage points versus last complete run'})
+                # A large coverage regression blocks new proposals; a smaller change remains visible as a health warning.
                 if delta<-.15:
                     errors.append('Match coverage fell more than 15 percentage points.');complete=False
             used=set(); active=[]; counts={}; matched=0; scope_seen=False
@@ -177,8 +190,10 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                     conn.execute('INSERT INTO account_links VALUES (?,?,?,?,?,?,?)',(uid(),fid,account_ids[c.account.id],c.account.id,relation,ts,js(c.signals)))
                     if relation=='current':
                         conn.execute('INSERT INTO ownership_observations VALUES (?,?,?,?,?,?,?,?)',(uid(),fid,operator_id,None,account_ids[c.account.id],ts,None,js({'parent_id':c.account.parent_id})))
+                # A targeted run still compares the full population to avoid cross-facility collisions, but only proposes for the selected facility.
                 if facility_id and facility_id!=fid: continue
                 scope_seen=True
+                # Retain evidence from partial runs, but never activate changes from incomplete coverage.
                 if not complete: continue
                 a=hit.account if hit else None
                 p=facility_plan(loc,a,parent.id,outcome)
@@ -196,6 +211,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                     if plan:
                         rev=persist_proposal(conn,rid,operator_id,rule['id'],fid,plan,loc,related,ranked,score)
                         active.append(rev); counts[plan.classification]=counts.get(plan.classification,0)+1
+            # Absence requires a complete operator-wide view. A targeted run is not evidence of missing facilities elsewhere.
             if not facility_id and complete:
                 for a in facility_accounts:
                     if a.parent_id!=parent.id or a.id in used: continue
@@ -213,6 +229,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                 checks.append({'label':'Absence count change','ok':counts.get('absence',0)<=old_orphan+max(1,round(.05*len(source.locations))),
                                'detail':f"{counts.get('absence',0)} proposed versus {old_orphan} previously"})
             checks.append({'label':'Proposal coverage','ok':complete,'detail':f'{len(active)} current revisions; no writes performed'})
+            # Store a compact run summary and reference the current revisions. Count pending by checking saved reviewer decisions.
             metrics={'health_checks':checks,'locations':len(source.locations),'accounts':len(accounts),'pages':source.pages,'matched':matched,
                      'classification_counts':counts,'active_revision_ids':active,'pending_count':sum(not conn.execute('SELECT 1 FROM decisions WHERE revision_id=?',(x,)).fetchone() for x in active)}
             conn.execute('UPDATE runs SET status=?,coverage_state=?,finished_at=?,metrics_json=?,errors_json=? WHERE id=?',
@@ -220,6 +237,7 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
             audit(conn,'run_finished',operator_id,rid,{'coverage':'complete' if complete else 'partial','locations':len(source.locations)})
             conn.commit()
         except Exception:
+            # Roll back incomplete local work and record a failed run without activating unverified changes.
             if conn.in_transaction: conn.rollback()
             conn.execute("UPDATE runs SET status='failed',coverage_state='failed',finished_at=?,errors_json=? WHERE id=?",
                          (now(),js([{'code':'run_failed','message':'Ingestion or validation failed; no proposals activated.'}]),rid))

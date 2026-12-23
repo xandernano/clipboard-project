@@ -1,3 +1,5 @@
+# Exercise the real HTTP write adapter against a fake HTTP server. All requests are intercepted on a reserved test host.
+
 """HTTP-level write-back checks using invented records and an in-memory transport.
 No external URL is contacted, even when the explicit write flag is enabled here.
 """
@@ -22,6 +24,7 @@ def raw(id, name, **fields):
     return {'account_id': id, 'name': name, **fields}
 
 
+# Support realistic pagination, PATCH and multiple POST acknowledgement shapes without any real network calls.
 class MockCRM:
     def __init__(self, records, create_response='id', patch_response='empty'):
         self.records = {r['account_id']: dict(r) for r in records}
@@ -85,6 +88,7 @@ class RemoteWriterTests(unittest.TestCase):
         self.addCleanup(w.close)
         return w
 
+    # The adapter must translate internal field names and verify a newly created identity even with an empty acknowledgement.
     def test_create_translates_fields_and_accepts_id_or_acknowledgement(self):
         for shape in ('id','envelope','ack'):
             with self.subTest(shape=shape):
@@ -97,6 +101,7 @@ class RemoteWriterTests(unittest.TestCase):
                 self.assertEqual((method,path),('POST','/api/v1/accounts'))
                 self.assertEqual(payload,{'name':'New Name','parent_id':'parent','billing_street':'12 Oak St','billing_city':'Example','billing_state':'OH','billing_zip':'12345','care_type':'Assisted Living','status':'Active'})
 
+    # Treat ambiguous or timed-out creation as uncertain, not permission to send a second POST.
     def test_uncertain_create_does_not_retry_or_use_existing_id(self):
         for shape in ('timeout','ambiguous','existing'):
             with self.subTest(shape=shape):
@@ -117,6 +122,7 @@ class RemoteWriterTests(unittest.TestCase):
             self.writer(crm).patch('old',{'successor_id':'new'})
         self.assertEqual(len(crm.writes),1)
 
+    # Prove that writing is disabled by default and the payload allowlist blocks unknown fields before HTTP.
     def test_disabled_and_disallowed_fields_never_send(self):
         crm=MockCRM(self.records)
         with patch.dict('os.environ',{'CRM_WRITES_ENABLED':'false'}):
@@ -126,6 +132,7 @@ class RemoteWriterTests(unittest.TestCase):
             self.writer(crm).patch('old',{'lifetime_revenue':0})
         self.assertEqual(crm.writes,[])
 
+    # Start with a genuine local proposal, approve through FastAPI, verify the protected CHOW sequence, then rerun safely.
     def test_api_approval_executes_real_adapter_on_mock_http_and_reruns(self):
         location=Location('https://example.test/communities/a','New Name','12 Oak St','Example','OH','12345',('Assisted Living',))
         crm=MockCRM(self.records,create_response='ack')

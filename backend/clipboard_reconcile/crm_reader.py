@@ -10,6 +10,7 @@ class CrmReadError(RuntimeError):
     """A safe, non-secret transport or response error."""
 
 
+# The adapter maps the upstream field names into one internal vocabulary used by the rest of the program.
 @dataclass(frozen=True)
 class AccountMapping:
     # Keys in a normalized internal account -> keys in the upstream JSON.
@@ -24,6 +25,7 @@ class AccountMapping:
 
 
 @dataclass(frozen=True)
+# An observation is a snapshot, not a request to change an account. Keep raw data for local evidence.
 class AccountObservation:
     id: str
     name: str
@@ -48,6 +50,7 @@ def text_or_none(value: Any) -> str | None:
     return value.strip() or None if isinstance(value, str) else None
 
 
+# Zero and unknown mean very different things to the billing policy. Invalid, negative, or missing amounts stay unknown.
 def money_or_unknown(value: Any) -> Decimal | None:
     if isinstance(value, bool) or not isinstance(value, (int, float, str, Decimal)):
         return None
@@ -58,6 +61,7 @@ def money_or_unknown(value: Any) -> Decimal | None:
         return None
 
 
+# Normalize source fields once so matching and ownership rules do not need to know the upstream JSON format.
 def parse_account(raw: Any, mapping: AccountMapping) -> AccountObservation:
     if not isinstance(raw, dict):
         raise CrmReadError("Account must be an object.")
@@ -93,6 +97,7 @@ class CrmReader:
         if not settings.crm_configured:
             raise ConfigurationError("Configure CRM base URL and token before reading.")
         self.mapping = mapping or AccountMapping()
+        # Carry authentication on every request and never forward it to a redirected host. Tests inject an HTTP transport.
         self.client = httpx.Client(base_url=settings.crm_base_url.rstrip("/") + "/",
                                    headers={"Authorization": f"Bearer {settings.crm_token}",
                                             "Accept": "application/json"},
@@ -110,6 +115,7 @@ class CrmReader:
             if response.status_code != 200:
                 raise CrmReadError(f"CRM read returned HTTP {response.status_code}.")
             return response.json()
+        # Do not expose response bodies, request URLs, or credentials in user-facing error messages.
         except (httpx.HTTPError, ValueError) as exc:
             raise CrmReadError("CRM read failed or returned invalid JSON.") from None
 
@@ -117,6 +123,7 @@ class CrmReader:
         return isinstance(self._get("me"), dict)
 
     def account(self, account_id: str) -> AccountObservation:
+        # The ID is one URL path segment, not a route supplied by the caller.
         from urllib.parse import quote
         if not account_id or account_id in {".", ".."} or "/" in account_id or "\\" in account_id:
             raise CrmReadError("Account ID is required.")
@@ -127,6 +134,7 @@ class CrmReader:
             raise ValueError("page_size must be 1–100.")
         results: list[AccountObservation] = []
         seen: set[str] = set()
+        # Remember the first page total. A changing count, duplicate ID or missing page means this census cannot be trusted.
         expected_total = None
         for page in range(1, 10001):
             payload = self._get("accounts", {"page": page, "page_size": page_size})
@@ -146,6 +154,7 @@ class CrmReader:
                     raise CrmReadError("Duplicate account ID across pages.")
                 seen.add(record.id)
                 results.append(record)
+            # Only return when every advertised account has been read. A partial successful page is not a complete census.
             if len(results) == total:
                 return results
         raise CrmReadError("CRM pagination exceeded configured safety bound.")

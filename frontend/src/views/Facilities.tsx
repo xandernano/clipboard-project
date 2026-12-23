@@ -1,3 +1,5 @@
+// Browse the observed facilities, including unchanged records. Facility identity is not the same as an individual CRM account.
+
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useState } from 'react';
@@ -13,6 +15,7 @@ export function Facilities() { return <ReadView read={useRead('facilities', (c) 
 function List({ all }: { all: Facility[] }) {
   const [q, setQ] = useSearchParams(), g = (k: string) => q.get(k) ?? '', set = (k: string, v: string) => setQ((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const text = g('q').toLowerCase(), sort = (g('sort') || 'name') as Sort;
+  // Search includes account IDs so a reviewer can locate a facility from the CRM browser.
   const rows = all.filter((f) => (!text || [f.name, f.address, f.city, f.state, f.id, ...f.accounts.map((a) => `${a.id} ${a.name}`)].join(' ').toLowerCase().includes(text)) && (!g('status') || f.classification === g('status')) && (!g('state') || f.state === g('state')) && (!g('quality') || f.quality === g('quality')))
     .sort((a, b) => sort === 'city' ? a.city.localeCompare(b.city) || a.name.localeCompare(b.name) : sort === 'seen' ? (a.lastObservedAt ?? '').localeCompare(b.lastObservedAt ?? '') : a.name.localeCompare(b.name));
   if (!all.length) return <><PageHead icon="facility" title="Facilities" /><div className="glass card"><Blank icon="facility" title="No facilities yet">They appear after the first complete run.</Blank></div></>;
@@ -27,6 +30,7 @@ function List({ all }: { all: Facility[] }) {
       : <div className="glass card"><Blank icon="lens" title="No facilities match" action={<button className="btn plain" onClick={() => setQ({}, { replace: true })}>Clear filters</button>} /></div>}</>;
 }
 
+// Display historical and candidate accounts explicitly. A candidate does not establish current ownership.
 const ROLE = { current: 'Current account', historical: 'Historical account', duplicate: 'Possible duplicate', candidate: 'Candidate, not confirmed' } as const;
 export function FacilityDetail() { const { id = '' } = useParams(); const back = <Back to="/facilities">All facilities</Back>; return <ReadView back={back} read={useRead(`facility:${id}`, (c) => c.facility(id))}>{(f) => <>{back}<Detail f={f} /><TargetRun id={f.id} /></>}</ReadView>; }
 function Detail({ f }: { f: Facility }) {
@@ -39,4 +43,5 @@ function Detail({ f }: { f: Facility }) {
     <section className="glass card"><div className="row"><h2>Ownership history</h2><Link className="link small push" to={`/audit?q=${encodeURIComponent(f.name)}`}>Audit events</Link></div><Timeline events={f.history} /></section></>;
 }
 
+// Run a targeted read-only reconciliation after investigating a facility; changes still enter the review queue.
 function TargetRun({id}:{id:string}){const client=useClient(),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');if(!client.revise)return null;return <section className="glass card"><h2>Refresh this facility</h2><p className="dim">Read the source and CRM, and limit proposals to this facility.</p><button className="btn ring" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await client.startRun(id);setMsg('Run completed: '+r.id)}catch(e){setMsg(String(e))}finally{setBusy(false)}}}>Start targeted run</button>{msg&&<p role="status">{msg}</p>}</section>}

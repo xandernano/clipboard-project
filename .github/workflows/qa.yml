@@ -1,3 +1,6 @@
+# Automated release checks use isolated data and no real CRM or Gemini credentials.
+# The daily runner configuration lives separately in ops/daily.cron.example; this workflow is QA, not the operational scheduler.
+
 name: Reconciliation QA
 on:
   push:
@@ -6,6 +9,7 @@ on:
 permissions:
   contents: read
 jobs:
+  # Check Python safety rules, SQLite and local HTTP readiness.
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -30,6 +34,7 @@ jobs:
             sleep 1
           done
           python -c 'import json,sys; h=json.load(open(sys.argv[1])); assert h == {"status":"ok","database":"ready","gemini_configured":False}' "$RUNNER_TEMP/health.json"
+  # Compile and test the production TypeScript application.
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -46,6 +51,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm test
+  # Run responsiveness, accessibility and interaction tests using invented in-memory records.
   browser-qa:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -82,6 +88,7 @@ jobs:
           curl -fsS http://127.0.0.1:4173/test-browser.html >/dev/null
           python tools/qa/audit.py
 
+  # Run the built live frontend against the temporary local Python service; no remote account mutation.
   browser-transport:
     runs-on: ubuntu-latest
     timeout-minutes: 10

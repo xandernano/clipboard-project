@@ -1,3 +1,5 @@
+// The persistent layout around every screen: navigation, connection status, focus management and theme.
+
 import { Flask, List, Moon, Sun, X } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
@@ -6,6 +8,7 @@ import { useClient, useRead, useSimulation } from '../data/hooks';
 import { BackendStatus } from '../ui/BackendStatus';
 import { Icon3D, Seg, Sheet, type IconName } from '../ui/kit';
 
+// Navigation is grouped by the work a reviewer does. Keep labels here aligned with the routes.
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[][] = [
   [{ to: '/', label: 'Dashboard', icon: 'gauge', end: true }, { to: '/queue', label: 'Review queue', icon: 'tray' }],
   [{ to: '/facilities', label: 'Facilities', icon: 'facility' }, { to: '/history', label: 'Ownership history', icon: 'signpost' }, { to: '/audit', label: 'Audit log', icon: 'stamp' }],
@@ -13,6 +16,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[][] = [
   [{ to: '/learning', label: 'Advice and rules', icon: 'spark' }, { to: '/operator', label: 'Operator', icon: 'plug' }],
 ];
 
+// Remember the display preference locally. Theme never affects reconciliation or decisions.
 export function useTheme() {
   const [theme, set] = useState(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('orw-theme', theme); } catch { /* storage is optional */ } }, [theme]);
@@ -23,7 +27,9 @@ export function Shell() {
   const [theme, toggle] = useTheme(), [menu, setMenu] = useState(false), [sim, setSim] = useState(false);
   const loc = useLocation(), main = useRef<HTMLElement>(null), first = useRef(true), settings = useSimulation();
   const read = useRead('nav', (c) => c.proposals());
+  // Use live queue data for the count. No badge is shown until a successful read.
   const pending = read.status === 'ready' ? read.data.filter((p) => p.decision.state === 'pending').length : null;
+  // Close the small-screen menu and return keyboard focus to the main region when navigating.
   useEffect(() => { setMenu(false); if (first.current) { first.current = false; return; } window.scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [loc.pathname]);
   const changed = settings && (settings.readMode !== 'normal' || settings.nextOutcome !== 'verified' || !settings.advisoryAvailable);
   return (
@@ -53,6 +59,7 @@ export function Shell() {
 
 const READ: [ReadMode, string][] = [['normal', 'Normal'], ['loading', 'Loading'], ['empty', 'Empty'], ['degraded', 'Partial'], ['error', 'Error']];
 const NEXT: [NextOutcome, string][] = [['verified', 'Verified'], ['stale', 'Out of date'], ['partial', 'Partly applied'], ['failed', 'Failed']];
+// The test harness supplies these controls. LiveReconciliationClient has no settings/configure methods, so they never appear in the live app.
 function Simulation({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useClient(), s = useSimulation(); if (!s || !c.configure) return null;
   const set = c.configure.bind(c);

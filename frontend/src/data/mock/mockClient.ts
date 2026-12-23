@@ -1,3 +1,5 @@
+// In-memory client for QA. It never calls the CRM or the production backend; the live entry point does not instantiate it.
+
 /* A local stand-in for the backend. It keeps state in memory and makes no network request of any kind.
    Every outcome it reports is simulated. */
 import type { AuditEvent, ExecutionStep, Proposal, Read, Run } from '../../domain/types';
@@ -7,6 +9,7 @@ import { buildFixtures, LATEST_RUN, NOW, stepsFor, type Fixtures } from './fixtu
 const DEFAULTS: SimulationSettings = { readMode: 'normal', nextOutcome: 'verified', advisoryAvailable: true, stepMs: 1100 };
 const DEGRADED = 'The latest data covers part of the source. Counts may be low, and a missing facility is not evidence that it closed.';
 
+// The same client contract lets tests cover decisions, conflicts and execution feedback through real React screens.
 export class MockReconciliationClient implements ReconciliationClient, SimulationControls {
   private db: Fixtures = buildFixtures();
   private sim: SimulationSettings;
@@ -56,6 +59,7 @@ export class MockReconciliationClient implements ReconciliationClient, Simulatio
   private log(e: Omit<AuditEvent, 'id' | 'at'>) { this.db.audit.unshift({ id: `evt_sim_${++this.seq}`, at: this.now(), ...e }); }
   private patch(id: string, fn: (p: Proposal) => Proposal) { this.db.proposals = this.db.proposals.map((p) => (p.id === id ? fn(p) : p)); this.emit(); }
 
+  // Model the exact-revision decision rule before entering the fake execution flow. This is for UI testing only.
   async decide({ proposalId, revision, decision, rationale }: DecisionInput) {
     await this.wait(this.readLatencyMs);
     const p = this.mustFind(proposalId);
@@ -112,6 +116,7 @@ export class MockReconciliationClient implements ReconciliationClient, Simulatio
     set({ state: 'verified', verifiedAt: this.now(), verifiedRecordId: rec, message: `The change was read back from the CRM and matches revision ${p0.revision}.` });
   }
 
+  // A refreshed mock revision is pending again; the previous decision does not authorize the new version.
   async openRefreshedRevision(id: string) {
     await this.wait(this.readLatencyMs);
     const p = this.mustFind(id); if (!p.refreshed) throw new Error('There is no refreshed revision.');
@@ -123,6 +128,7 @@ export class MockReconciliationClient implements ReconciliationClient, Simulatio
     return structuredClone(this.mustFind(id));
   }
 
+  // Generate an isolated fake run for browser tests. No scheduling or remote account change takes place.
   async startRun() {
     await this.wait(this.readLatencyMs);
     const last = this.db.runs.find((r) => r.state === 'completed')!, epoch = this.epoch;

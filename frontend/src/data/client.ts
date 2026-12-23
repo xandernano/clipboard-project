@@ -1,7 +1,9 @@
+// The client interface keeps React views independent of the transport. The live adapter owns API details, while tests inject a stand-in.
+
 import type { Advisory, AuditEvent, Facility, Learning, Operator, Overview, Proposal, Read, Run } from '../domain/types';
 
 /* The only door between the views and any data. Views import this interface, never an implementation.
-   Method names are prototype vocabulary, not proposed API routes. */
+   Method names describe UI actions; liveClient.ts maps them to actual API routes. */
 export interface ReconciliationClient {
   overview(): Promise<Read<Overview>>;
   proposals(): Promise<Read<Proposal[]>>;
@@ -18,12 +20,12 @@ export interface ReconciliationClient {
   decide(input: DecisionInput): Promise<Proposal>;
   /** Makes the refreshed revision of a stale proposal the one under review. The previous decision does not carry over. */
   openRefreshedRevision(proposalId: string): Promise<Proposal>;
-  /** Proposed affordance, unconfirmed. Starts a read-only run. */
+  /** Starts a read-only run for the operator or selected facility. */
   startRun(facilityId?:string): Promise<Run>;
   registerOperator?(name:string,url:string):Promise<void>;
   updateOperator?(id:string,version:number,url:string):Promise<void>;
 
-  /** Called after any change so open views can read again. Returns an unsubscribe function. */
+  /** Creates a new revision for review. Rule and operator edits also stay local. */
   revise?(proposal: Proposal, alternative: string | null, edits: {field:string;value:unknown}[], rationale:string): Promise<void>;
   bulkApprove?(revisionIds:string[]): Promise<string>;
   requestAdvice?(proposal:Proposal):Promise<void>;
@@ -31,6 +33,7 @@ export interface ReconciliationClient {
   draftRule?(base:string,config:Record<string,unknown>,rationale:string):Promise<void>;
   evaluateRule?(id:string):Promise<void>;
   promoteRule?(id:string,active:string,evaluation:string,rationale:string):Promise<void>;
+  /** Notify views after changes. The returned function removes the listener. */
   subscribe(listener: () => void): () => void;
 }
 
@@ -44,7 +47,7 @@ export class RevisionConflict extends Error {
 }
 export class NotFound extends Error { constructor(what: string) { super(`${what} was not found.`); this.name = 'NotFound'; } }
 
-/** Prototype-only switches. The real client does not implement this. */
+/** Isolated browser-test controls. The live client does not implement these methods. */
 export type ReadMode = 'normal' | 'loading' | 'empty' | 'degraded' | 'error';
 export type NextOutcome = 'verified' | 'stale' | 'partial' | 'failed';
 export interface SimulationSettings { readMode: ReadMode; nextOutcome: NextOutcome; advisoryAvailable: boolean; stepMs: number }

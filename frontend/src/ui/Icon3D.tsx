@@ -1,3 +1,5 @@
+// Resolve bundled icon strips and keep them decorative. The text and accessible labels carry the meaning.
+
 export type IconName = 'facility' | 'tray' | 'radar' | 'stamp' | 'bars' | 'spark' | 'plug' | 'signpost' | 'lens' | 'twins' | 'newplace' | 'pin' | 'tag' | 'seal' | 'chain' | 'shield' | 'gauge' | 'hourglass';
 
 const files = import.meta.glob<string>('../assets/icons3d/*.webp', { eager: true, query: '?url', import: 'default' });

@@ -1,3 +1,5 @@
+// Displays local service readiness, not a promise that the upstream CRM or model provider is reachable.
+
 import { useEffect, useState } from 'react';
 import { getBackendHealth } from '../data/backendHealth';
 

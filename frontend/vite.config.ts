@@ -1,3 +1,5 @@
+// Build configuration for production and isolated QA. Runtime API connectivity still belongs to the live client.
+
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { defineConfig } from 'vitest/config';

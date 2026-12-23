@@ -1,3 +1,5 @@
+// The reviewer triages exactly identified proposal revisions here. Selection is not approval.
+
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { useState } from 'react';
 import { useClient, useRead } from '../data/hooks';
@@ -11,6 +13,7 @@ const DEC = [['pending', 'Needs a decision'], ['approved', 'Approved'], ['reject
 type Dec = (typeof DEC)[number][0]; type Sort = (typeof SORTS)[number][0];
 const EXEC: [string, string][] = [['', 'Any'], ['attention', 'Did not finish'], ['moving', 'In progress'], ...(['verified', 'awaiting', 'stale', 'failed', 'recovery_needed', 'not_started'] as ExecutionState[]).map((s): [string, string] => [s, EXECUTION[s].label])];
 
+// Keep filtering and sorting in a pure function so UI behavior can be tested without a browser connection.
 export function filterProposals(all: Proposal[], q: URLSearchParams): Proposal[] {
   const g = (k: string) => q.get(k) ?? '', dec = (g('decision') || 'pending') as Dec, text = g('q').trim().toLowerCase(), ex = g('exec'), sort = (g('sort') || 'severity') as Sort;
   return all.filter((p) => (dec === 'all' || p.decision.state === dec) && (!g('type') || p.classification === g('type')) && (!ex || (ex === 'moving' ? isMoving(p.execution.state) : ex === 'attention' ? needsAttention(p) : p.execution.state === ex))
@@ -22,8 +25,10 @@ export function filterProposals(all: Proposal[], q: URLSearchParams): Proposal[]
 export function Queue() { return <ReadView read={useRead('proposals', (c) => c.proposals())}>{(d) => <Ready all={d} />}</ReadView>; }
 function Ready({ all }: { all: Proposal[] }) {
   const client=useClient(),[selected,setSelected]=useState<string[]>([]),[confirm,setConfirm]=useState(false),[result,setResult]=useState(''),[busy,setBusy]=useState(false);
+  // URL filters preserve the queue view when navigating into evidence and returning to the list.
   const [q, setQ] = useSearchParams(), loc = useLocation(), rows = filterProposals(all, q), pending = all.filter((p) => p.decision.state === 'pending').length;
   const set = (k: string, v: string) => setQ((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
+  // Counts for a decision tab are computed before applying the narrower filters.
   const dec = (q.get('decision') || 'pending') as Dec, type = q.get('type') ?? '', touched = [...q.keys()].some((k) => k !== 'sort');
   const inDec = all.filter((p) => dec === 'all' || p.decision.state === dec);
   if (!all.length) return <><PageHead icon="tray" title="Review queue" /><div className="glass card"><Blank icon="tray" title="No proposals">The next run will add one for each difference it finds. The schedule is on the <Link className="link" to="/operator">operator page</Link>.</Blank></div></>;

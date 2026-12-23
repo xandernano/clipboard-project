@@ -1,3 +1,5 @@
+// Search recorded actions and open their context. This screen reads the audit trail; it never changes it.
+
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useRead } from '../data/hooks';
@@ -9,9 +11,11 @@ import { ReadView } from '../ui/ReadView';
 const KIND: Record<AuditEvent['kind'], [IconName, string]> = { proposal: ['tray', 'Proposals'], revision: ['tag', 'Revisions'], decision: ['stamp', 'Decisions'], execution: ['radar', 'Execution attempts'], checkpoint: ['lens', 'Checkpoints'], error: ['chain', 'Errors and unknowns'], verified: ['seal', 'Verified changes'], run: ['radar', 'Runs'] };
 export function Audit() { return <ReadView read={useRead('audit', (c) => c.audit())}>{(d) => <Ready all={d} />}</ReadView>; }
 function Ready({ all }: { all: AuditEvent[] }) {
+  // Persist search/filter state in the URL and keep the open details panel as local UI state.
   const [q, setQ] = useSearchParams(), [open, setOpen] = useState<string | null>(null), text = (q.get('q') ?? '').toLowerCase(), kind = q.get('kind') ?? '';
   const set = (k: string, v: string) => setQ((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const rows = all.filter((e) => (!kind || e.kind === kind) && (!text || [e.title, e.detail, e.actor, e.correlationId, e.proposalId, e.runId, e.id].join(' ').toLowerCase().includes(text)));
+  // Group evidence by its recorded date so a sequence of decisions and writes can be followed.
   const days = [...new Set(rows.map((e) => e.at.slice(0, 10)))];
   return <><PageHead icon="stamp" title="Audit log" sub="Everything that was proposed, decided, attempted and confirmed. This log is read-only." />
     <section className="filters"><div className="selects"><SearchField label="Search events" placeholder="Facility, proposal, run or correlation ID" value={q.get('q') ?? ''} onChange={(v) => set('q', v)} /><Select label="Show" value={kind} onChange={(v) => set('kind', v)} options={[['', 'Everything'], ...Object.entries(KIND).filter(([k]) => all.some((e) => e.kind === k)).map(([k, v]): [string, string] => [k, v[1]])]} /></div></section>

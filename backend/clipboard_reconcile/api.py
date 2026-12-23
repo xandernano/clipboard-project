@@ -16,6 +16,7 @@ from .review import decide,revise,ReviewError
 from .execution import execute,RemoteWriter,ExecutionError
 
 
+# Reject unknown request fields at the API boundary instead of allowing silent misspellings or arbitrary mutations.
 class Strict(BaseModel): model_config=ConfigDict(extra='forbid')
 class RunRequest(Strict):
     operator_id:str
@@ -48,9 +49,11 @@ class OperatorConfig(Strict):
     enabled:bool
 
 
+# Create the service with explicit settings in tests; production starts from the local environment.
 def create_app(settings:Settings|None=None)->FastAPI:
     config=settings or Settings.from_env()
     @asynccontextmanager
+    # Initialize local persistence before accepting requests. Do not initiate any upstream write on application startup.
     async def lifespan(app):
         initialize_database(config)
         if os.getenv('OPERATOR_NAME') and os.getenv('OPERATOR_SOURCE_URL'):
@@ -62,6 +65,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     origins=['http://127.0.0.1:5173','http://localhost:5173']
     app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH'],allow_headers=['Content-Type'])
     @app.exception_handler(StarletteHTTPException)
+    # Keep errors in a predictable JSON envelope so the frontend can report a blocked action clearly.
     async def http_error(request,exc):
         return JSONResponse(status_code=exc.status_code,content=error('http_'+str(exc.status_code),exc.detail if isinstance(exc.detail,str) else 'Request rejected.'))
     @app.exception_handler(RequestValidationError)
@@ -90,6 +94,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     def paginated(items,p,s):return page(items,p,s)
     def conflict(e):raise HTTPException(409,str(e))
     @app.get('/api/v1/health')
+    # Readiness reflects the local database and configuration, not proof that an upstream mutation will succeed.
     def health(c=Depends(db)):
         ready=c.execute('PRAGMA user_version').fetchone()[0]==1
         return {'status':'ok' if ready else 'degraded','database':'ready' if ready else 'unavailable','gemini_configured':config.gemini_configured}
@@ -97,6 +102,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     def operators(page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
         return paginated([operator_view(r) for r in c.execute('SELECT * FROM operators ORDER BY name')],page_num,page_size)
     @app.post('/api/v1/operators',status_code=201)
+    # Operator configuration is local and versioned; its URL is not a CRM write target.
     def create_operator(body:OperatorConfig,c=Depends(db)):
         from urllib.parse import urlsplit
         url=body.config.get('source_url')
@@ -124,6 +130,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     @app.get('/api/v1/runs/{run_id}')
     def get_run(run_id:str,c=Depends(db)):return run_view(not_found(c.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone()))
     @app.post('/api/v1/runs',status_code=202)
+    # Even an API-triggered run only ingests, matches and persists proposals.
     def start_run(body:RunRequest,c=Depends(db)):
         if (body.scope_kind=='facility')!=bool(body.facility_id):raise HTTPException(422,'Facility scope requires a facility ID.')
         try:rid=run_reconciliation(config,operator_id=body.operator_id,facility_id=body.facility_id)
@@ -139,6 +146,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     def get_timeline(facility_id:str,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
         not_found(facility_detail(c,facility_id));return page(timeline(c,facility_id),page_num,page_size)
     @app.get('/api/v1/proposals')
+    # Filter on saved proposal and decision state. Scores affect review order, not authority to write.
     def proposals(operator_id:str|None=None,run_id:str|None=None,classification:str|None=None,decision_state:str|None=None,execution_state:str|None=None,q:str|None=None,sort:str|None=None,confidence_tier:str|None=None,page_num:int=Query(1,alias='page',ge=1),page_size:int=Query(100,ge=1,le=100),c=Depends(db)):
         rows=list_proposals(c,operator_id)
         filters={'run_id':run_id,'classification':classification,'decision_state':decision_state,'execution_state':execution_state}
@@ -153,9 +161,11 @@ def create_app(settings:Settings|None=None)->FastAPI:
     @app.get('/api/v1/proposals/{proposal_id}')
     def proposal(proposal_id:str,revision_id:str|None=None,c=Depends(db)):return not_found(get_proposal(c,proposal_id,revision_id))
     @app.post('/api/v1/proposals/{proposal_id}/revisions',status_code=201)
+    # Manual changes create a new revision and must be reviewed again.
     def revision(proposal_id:str,body:RevisionRequest,c=Depends(db)):
         try:return revise(c,proposal_id,body.expected_revision_id,body.alternative_account_id,[x.model_dump() for x in body.field_edits],body.rationale,body.evidence_ids)
         except ReviewError as e:conflict(e)
+    # One shared handler for individual and bulk decisions. Only eligible, explicitly approved revisions reach execution.
     def make_decision(c,body):
         writer=None
         if body.decision=='approve':
@@ -171,6 +181,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     @app.post('/api/v1/decisions',status_code=201)
     def decision(body:DecisionRequest,c=Depends(db)):return make_decision(c,body)
     @app.post('/api/v1/decisions/bulk-approve')
+    # Process the selected revisions individually and report each result; a bulk action is not a blanket authorization.
     def bulk(body:BulkRequest,c=Depends(db)):
         if len(set(body.revision_ids))!=len(body.revision_ids):raise HTTPException(422,'Duplicate revision selection.')
         out=[]
@@ -179,6 +190,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
             except HTTPException as e:out.append({'revision_id':rid,'decision':None,'error':error('blocked',str(e.detail))})
         return {'results':out}
     @app.get('/api/v1/executions/{decision_id}')
+    # Expose the durable execution checkpoints, including failures requiring investigation.
     def execution(decision_id:str,c=Depends(db)):
         d=not_found(c.execute('SELECT * FROM decisions WHERE id=?',(decision_id,)).fetchone())
         a=c.execute('SELECT * FROM execution_attempts WHERE decision_id=? ORDER BY attempt_number DESC LIMIT 1',(decision_id,)).fetchone()
@@ -198,6 +210,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
         t=c.execute('SELECT min(created_at),max(created_at) FROM runs').fetchone()
         return {'operator_id':operator_id,'from':t[0] or now(),'to':t[1] or now(),'metrics':[{'key':s,'value':sum(r['decision_state']==s for r in rows),'denominator':len(rows),'unit':'count'} for s in ('pending','approved','rejected')],'classification_counts':[{'classification':k,'count':v} for k,v in counts.items()]}
     @app.post('/api/v1/ai/analyses',status_code=202)
+    # Gemini only receives limited advisory evidence through the backend, never a key in the browser.
     def request_analysis(body:dict,c=Depends(db)):
         from .advice import analyze
         if set(body)-{'revision_id','run_id'}:raise HTTPException(422,'Invalid evidence scope.')
@@ -222,6 +235,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
         try:return evaluate(c,version_id)
         except ValueError as e:conflict(e)
     @app.post('/api/v1/rules/{version_id}/promote')
+    # Require the caller to identify the active rule and passing evaluation when promoting a human-selected version.
     def promote_rule(version_id:str,body:dict,c=Depends(db)):
         from .rules import promote
         try:return promote(c,version_id,body['expected_active_version_id'],body['expected_evaluation_id'],body['rationale'])

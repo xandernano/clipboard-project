@@ -3,12 +3,14 @@ from .reconciliation import loads,now
 
 
 def error(code,message): return {'code':code,'message':message,'details':{},'correlation_id':None}
+# The frontend requests bounded pages; this response shape is shared by the list endpoints.
 def page(items,p=1,size=100):
     return {'data':items[(p-1)*size:p*size],'pagination':{'page':p,'page_size':size,'total':len(items)}}
 def run_view(r):
     d=dict(r);d['metrics']=loads(d.pop('metrics_json'));d['errors']=[error(x['code'],x['message']) for x in loads(d.pop('errors_json'))];return d
 def operator_view(r): return {**{k:(bool(r[k]) if k=='enabled' else r[k]) for k in ('id','name','adapter_key','config_version','enabled','updated_at','created_at')},'source_url':loads(r['config_json']).get('source_url',''),'crm_state':'unknown'}
 def facility_view(r): return {'id':r['id'],'operator_id':r['operator_id'],'fields':loads(r['canonical_json']),'updated_at':r['updated_at']}
+# Convert the saved account to the response vocabulary. Keep observed timestamps and relationship labels for context.
 def account_view(a,ts,relation='candidate'):
     return {'id':a['id'],'parent_id':a.get('parent_id'),'parent_name':a.get('parent_name'),
             'fields':{k:a.get(k) for k in ('name','address','city','state','postal_code','care_offerings')},
@@ -26,6 +28,7 @@ def active_revisions(conn,operator=None):
             fids={x['id'] for x in conn.execute('SELECT v.id FROM proposal_revisions v JOIN proposals p ON v.proposal_id=p.id WHERE p.facility_id=?',(r['scope_facility_id'],))}
             existing.difference_update(fids);existing.update(ids)
     return set().union(*result.values()) if result else set()
+# Queue rows are summaries; detail includes evidence, operations and any recorded decision for the selected revision.
 def proposal_view(conn,row,detail=False):
     d=dict(row); ev=loads(row['evidence_json']); ops=loads(row['operation_json'])
     dec=conn.execute('SELECT * FROM decisions WHERE revision_id=?',(row['id'],)).fetchone()
@@ -54,11 +57,13 @@ def list_proposals(conn,operator=None):
     active=active_revisions(conn,operator)
     rows=conn.execute(REVISION_SELECT+' ORDER BY v.created_at DESC,v.revision_number DESC').fetchall()
     return [proposal_view(conn,r) for r in rows if (not operator or r['operator_id']==operator) and (r['id'] in active or conn.execute('SELECT 1 FROM decisions WHERE revision_id=?',(r['id'],)).fetchone())]
+# Historical links may specify the exact revision. Without one, show the current revision of that proposal.
 def get_proposal(conn,pid,revision=None):
     active=active_revisions(conn)
     rows=conn.execute(REVISION_SELECT+' WHERE proposal_id=? ORDER BY revision_number DESC',(pid,)).fetchall()
     row=next((r for r in rows if r['id']==revision),None) if revision else next((r for r in rows if r['id'] in active),None) or (rows[0] if rows else None)
     return proposal_view(conn,row,True) if row else None
+# Read from local snapshots instead of silently fetching a new version of the source record.
 def facility_detail(conn,fid):
     r=conn.execute('SELECT * FROM facilities WHERE id=?',(fid,)).fetchone()
     if not r:return None
@@ -72,6 +77,7 @@ def facility_detail(conn,fid):
     evidence=[{'id':source['id'],'source_kind':'website','observed_at':source['observed_at'],'label':'Operator website','reference':source['source_ref'],'details':loads(source['canonical_json'])}] if source else []
     result.update(accounts=accounts,evidence=evidence,proposal_ids=list(dict.fromkeys(p['id'] for p in list_proposals(conn,r['operator_id']) if p['facility_id']==fid)))
     return result
+# Build the timeline from observed records, proposals and execution history; these dates are observation dates.
 def timeline(conn,fid):
     events=[]
     for r in conn.execute('SELECT * FROM source_snapshots WHERE facility_id=?',(fid,)):

@@ -1,3 +1,5 @@
+# Test readiness and independent SQLite request connections through the local FastAPI application.
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

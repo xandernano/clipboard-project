@@ -3,6 +3,7 @@ import json,re
 import httpx
 from .reconciliation import uid,now,js,loads,digest
 
+# A prompt version participates in the cache key. Change it when the advisory instructions or output contract change.
 PROMPT_VERSION='evidence-v3'
 KINDS={'evidence','conflict','alternative','risk','question','pattern'}
 RECOMMENDATIONS={'approve','reject','investigate','consider_alternative'}
@@ -16,6 +17,7 @@ OUTPUT_SCHEMA={
         'recommendation':{'type':['string','null'],'enum':sorted(RECOMMENDATIONS)+[None]}},
     'required':['findings','recommendation']}
 
+# Read only the provider response text, reject an unfinished response, then parse the structured JSON.
 def response_json(response):
     candidate=response.json()['candidates'][0]
     if candidate.get('finishReason') not in (None,'STOP'):
@@ -65,6 +67,7 @@ def ping(settings, transport=None):
         return {'gemini_reachable':False,'status':'invalid_response'}
 
 
+# Exactly one subject is allowed. Advice is tied to that proposal revision or run, never to a mutable global context.
 def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
     if bool(revision_id)==bool(run_id):raise ValueError('Select exactly one revision or run.')
     if revision_id:
@@ -88,10 +91,12 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
                 'baseline_precision':b.get('precision'),'candidate_precision':a.get('precision'),'baseline_recall':b.get('recall'),'candidate_recall':a.get('recall'),
                 'historical_cases':h.get('cases'),'baseline_agreement':h.get('baseline'),'candidate_agreement':h.get('candidate')}
             data['evidence_ids'].append('learning_metrics')
+    # Reuse an existing valid result only when the evidence, prompt and model match. This also saves free-tier quota.
     fingerprint=digest([revision_id,run_id,data]);model=settings.gemini_model or 'not-configured'
     previous=conn.execute('SELECT * FROM ai_analyses WHERE evidence_fingerprint=? AND prompt_version=? AND model=?',(fingerprint,PROMPT_VERSION,model)).fetchone()
     if previous and previous['status']=='ready':return analysis_view(previous)
     aid=previous['id'] if previous else uid();ts=now();status='unavailable';result={'findings':[],'recommendation':None,'fallback_explanation':'Evidence review remains available without the advisory service.'}
+    # Validate the abstract payload locally before contacting Gemini. Raw CRM fields never belong in this request.
     if not safe_data(data):
         status='blocked'
     elif settings.gemini_configured and re.fullmatch(r'gemini-[a-z0-9.-]+',model):
@@ -103,6 +108,7 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
                   'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':OUTPUT_SCHEMA,'maxOutputTokens':2048}})
                 response.raise_for_status()
                 payload=response_json(response)
+            # Check that every finding refers to evidence actually sent and that its response fits the local contract.
             allowed=set(data['evidence_ids'])|{x['id'] for x in data.get('signals',[])}
             if not isinstance(payload,dict) or set(payload)!={'findings','recommendation'}:raise ValueError()
             findings=payload['findings']; rec=payload.get('recommendation')
@@ -114,6 +120,7 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
             status='unavailable';result['fallback_explanation']=f'Advisory service returned HTTP {exc.response.status_code}. Review can continue without it.'
         except httpx.HTTPError:status='unavailable'
         except (ValueError,TypeError,KeyError,IndexError,AttributeError):status='invalid'
+    # Store the advisory result separately from decisions. A recommendation cannot perform a write or promote a rule.
     if previous:conn.execute('UPDATE ai_analyses SET status=?,result_json=?,created_at=? WHERE id=?',(status,js(result),ts,aid))
     else:conn.execute('INSERT INTO ai_analyses VALUES (?,?,?,?,?,?,?,?,?)',(aid,revision_id,run_id,fingerprint,PROMPT_VERSION,model,status,js(result),ts))
     return analysis_view(conn.execute('SELECT * FROM ai_analyses WHERE id=?',(aid,)).fetchone())

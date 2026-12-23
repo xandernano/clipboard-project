@@ -1,3 +1,5 @@
+// Reusable controls and status markers. Keep decisions, execution stages and evidence visually distinct in every view.
+
 import { CheckCircle, CircleDashed, CircleNotch, Database, Globe, Info, MagnifyingGlass, MinusCircle, Question, WarningCircle, WarningDiamond, XCircle } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -35,6 +37,7 @@ export function Score({ value, long = false }: { value: number; long?: boolean }
   return <span className="score"><span className="sbars" aria-hidden>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= on ? 'on' : ''} />)}</span><b>{band(value)}</b><span className="faint">{value}{long ? ' of 100' : ''}</span></span>;
 }
 export const SourceTag = ({ kind }: { kind: 'crm' | 'web' }) => <span className={`src src-${kind}`}>{kind === 'crm' ? <Database size={15} weight="fill" aria-hidden /> : <Globe size={15} weight="bold" aria-hidden />}{kind === 'crm' ? 'CRM record' : 'Website listing'}</span>;
+// Show original and intended values without having to navigate away from the evidence.
 export function BeforeAfter({ before, after, label }: { before: string | null; after: string; label?: string }) {
   return <span className="ba">{label && <span className="faint">{label}</span>}<span className={`ba-b${before === null ? ' nil' : ''}`}><span className="sr">from </span>{before ?? 'Nothing yet'}</span><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden><path d="M1 5h15M12 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="ba-a"><span className="sr">to </span>{after}</span></span>;
 }
@@ -53,6 +56,7 @@ export function Notice({ tone, title, children, action }: { tone: 'warn' | 'bad'
 export function Blank({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return <div className="blank"><IconWell name={icon} size={116} /><h2>{title}</h2>{children && <p className="dim">{children}</p>}{action}</div>;
 }
+// Missing data is a separate state; do not present it as zero or an empty confirmed field.
 export function Missing({ children = 'Not available' }: { children?: ReactNode }) { return <span className="missing"><Question size={15} weight="bold" aria-hidden />{children}</span>; }
 
 /** Native dialog: focus trap, Escape and inert background come from the browser. */
@@ -64,6 +68,7 @@ export function Sheet({ open, onClose, title, children, wide = false, side = fal
 export function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[]; label: string }) {
   return <div className="seg" role="group" aria-label={label}>{options.map(([v, t]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
+// Use labelled controls so keyboard and assistive technology users can select filters.
 export function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[] }) {
   return <label className="field"><span className="lab">{label}</span><select value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></label>;
 }

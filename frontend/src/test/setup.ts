@@ -1,3 +1,5 @@
+// Browser API shims used only by jsdom unit tests. Do not import this module from the production entry point.
+
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';

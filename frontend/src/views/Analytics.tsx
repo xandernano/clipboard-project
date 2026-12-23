@@ -1,3 +1,5 @@
+// Operational metrics from the observed run and proposal history, not a calibrated estimate of real-world matching accuracy.
+
 import { useRead } from '../data/hooks';
 import { CLASS, CLASS_ORDER, day, EXECUTION, isMoving } from '../domain/labels';
 import type { Overview } from '../domain/types';
@@ -7,9 +9,11 @@ import { ReadView } from '../ui/ReadView';
 
 export function Analytics() { return <ReadView read={useRead('overview', (c) => c.overview())}>{(d) => <Ready d={d} />}</ReadView>; }
 function Ready({ d }: { d: Overview }) {
+  // Use recent finished runs for the reporting period. Keep incomplete observations distinguishable in charts.
   const runs = d.recentRuns.filter((r) => r.state !== 'running').slice(0, 14).reverse(), P = d.proposals, period = `${day(runs[0]!.startedAt)} to ${day(runs.at(-1)!.startedAt)}`;
   const n = (f: (p: Overview['proposals'][number]) => boolean) => P.filter(f).length, appr = n((p) => p.decision.state === 'approved');
   const cls = CLASS_ORDER.map((c) => ({ label: CLASS[c].plural, value: n((p) => p.classification === c), color: CLASS[c].color, mark: <ClassTag cls={c} /> })).sort((a, b) => b.value - a.value);
+  // Report verified execution outcomes separately from approvals.
   const out = [['Verified', 'verified', 'var(--c-create)'], ['In progress', 'moving', 'var(--c-uncertain)'], ['Out of date', 'stale', 'var(--c-correction)'], ['Failed', 'failed', 'var(--bad)'], ['Recovery needed', 'recovery_needed', 'var(--bad)']].map(([label, k, color]) => ({ label: label!, color: color!, value: n((p) => k === 'moving' ? isMoving(p.execution.state) : p.execution.state === k) }));
   return <><PageHead icon="bars" title="Analytics" sub={`${runs.length} runs, ${period}. A failed run leaves a gap. It is never drawn as zero.`} />
     <div className="two">

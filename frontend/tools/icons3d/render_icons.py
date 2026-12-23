@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 FIT, F, PX = .42, 30, 168
+# Render static artwork into the supplied output folder using a temporary localhost server. No application or CRM connection is needed.
 here = os.path.dirname(os.path.abspath(__file__)); out = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
 args = [a for a in sys.argv[2:] if a != '--stills']; stills = '--stills' in sys.argv
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=here))
@@ -23,6 +24,7 @@ with sync_playwright() as p:
     pg = b.new_page(); pg.on('pageerror', lambda e: print('ERR', e)); pg.goto(f'http://127.0.0.1:{srv.server_port}/icons3d.html'); pg.wait_for_function('!!window.renderIcon', timeout=60000)
     R = lambda n, s, f, m, sc: img(pg.evaluate(f'renderIcon("{n}",{s},{f},{F},"{m}",{sc})'))
     for n in (args[0].split(',') if args else pg.evaluate('window.__icons')):
+        # Fit every frame inside the same icon bounds to avoid a size jump during animation.
         sc = .9 * FIT * 128 / max(rad(R(n, 128, f, 'white', .9)) for f in range(0, F, 3))
         for m, t in (('white', 'dark'), ('black', 'light')):
             fr = [0, 10, 20] if stills else range(F)

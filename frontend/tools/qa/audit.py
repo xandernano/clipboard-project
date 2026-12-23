@@ -3,9 +3,11 @@
 usage: npm run build && npx vite preview --port 4173 &   then   python3 tools/qa/audit.py"""
 import os
 from playwright.sync_api import sync_playwright
+# Run browser layout and accessibility checks against the isolated QA build, not the production data entry point.
 AXE = open(os.path.join(os.path.dirname(__file__), '../../node_modules/axe-core/axe.min.js')).read()
 R = ['/', '/queue', '/queue?decision=all', '/proposals/prp_4102', '/proposals/prp_4103', '/proposals/prp_4105', '/proposals/prp_4106', '/proposals/prp_4107', '/proposals/prp_4108', '/proposals/prp_4109', '/proposals/prp_4110', '/proposals/prp_4111', '/proposals/prp_4113', '/proposals/prp_4114', '/facilities', '/facilities/fac_003', '/facilities/fac_006', '/history', '/runs', '/runs/run_1216', '/runs/run_1219', '/audit', '/analytics', '/learning', '/operator']
 bad = 0; seen = {}; script_errors = []
+# Each viewport/theme combination gets its own browser context. Record overflow, accessibility failures and script errors.
 with sync_playwright() as p:
     b = p.chromium.launch()
     for th in ('dark', 'light'):

@@ -1,3 +1,5 @@
+// Render real views with an injected fake client. Tests focus on what a reviewer can see and do, not internal component state.
+
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -50,6 +52,7 @@ describe('review queue', () => {
   });
 });
 
+// Exercise approval confirmation, stale revisions, partial writes and rejection separately. All writes in this suite are fictional.
 describe('decisions and execution', () => {
   it('previews every write for an exact revision before recording anything', async () => {
     const { user, client } = open('/proposals/prp_4106'); const spy = vi.spyOn(client, 'decide');
@@ -93,6 +96,7 @@ describe('decisions and execution', () => {
   it('refuses a decision on a superseded revision', async () => { const c = new MockReconciliationClient({}, 0); await c.openRefreshedRevision('prp_4107'); await expect(c.decide({ proposalId: 'prp_4107', revision: 2, decision: 'approved' })).rejects.toBeInstanceOf(RevisionConflict); });
 });
 
+// Check loading, error, partial and empty results; an unavailable dependency must not create false data.
 describe('read states', () => {
   it('shows loading', async () => { open('/queue', { readMode: 'loading' }); expect(await screen.findByText('Loading')).toBeInTheDocument(); });
   it('shows an error with a safe retry', async () => { const { user, client } = open('/queue', { readMode: 'error' }); const b = await screen.findByRole('button', { name: 'Try loading again' }); client.configure({ readMode: 'normal' }); if (b.isConnected) await user.click(b); expect(await screen.findByRole('heading', { level: 1, name: 'Review queue' })).toBeInTheDocument(); });

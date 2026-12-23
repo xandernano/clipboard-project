@@ -1,3 +1,5 @@
+# Test configuration and database startup without any network access or real secrets.
+
 """Synthetic, offline tests for M01 and M06 foundation. unittest/pytest compatible."""
 import sqlite3
 import tempfile
@@ -42,6 +44,7 @@ class DatabaseTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.settings = Settings(Path(self.directory.name) / "reconciliation.sqlite3")
 
+    # Restarting the app must preserve the review history, not initialize an empty database over it.
     def test_initialize_and_restart_preserve_state(self):
         self.assertEqual(initialize_database(self.settings), 1)
         conn = connect_database(self.settings)
@@ -74,6 +77,7 @@ class DatabaseTests(unittest.TestCase):
         with self.assertRaises(SchemaError):
             initialize_database(self.settings)
 
+    # A broken migration must leave neither a partial schema nor a falsely updated version.
     def test_failed_schema_rolls_back(self):
         broken = Path(self.directory.name) / "invalid.sql"
         broken.write_text("CREATE TABLE first (id TEXT);\nCREATE TABLE bad bad SQL;\n", encoding="utf-8")

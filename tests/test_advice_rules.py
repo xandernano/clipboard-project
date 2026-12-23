@@ -1,3 +1,5 @@
+# Gemini and rule version tests use invented aggregates and injected HTTP replies. Advice never has write or promotion authority.
+
 import tempfile,unittest,json
 from pathlib import Path
 import httpx
@@ -27,6 +29,7 @@ class AdviceTests(unittest.TestCase):
         result=ping(Settings(Path('unused.sqlite3')))
         self.assertEqual(result['status'],'not_configured')
 
+    # Validate response fields and references and confirm advice does not become a reviewer decision.
     def test_advice_no_authority_and_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
             s=Settings(Path(tmp)/'state.sqlite3',gemini_api_key='test-key',gemini_model='gemini-test')
@@ -39,6 +42,7 @@ class AdviceTests(unittest.TestCase):
             result=analyze(c,s,run_id='r',transport=httpx.MockTransport(handle))
             self.assertEqual(result['status'],'ready');self.assertTrue(result['advisory']);self.assertEqual(c.execute('select count(*) from decisions').fetchone()[0],0)
             c.close()
+    # A new version is not active merely because someone drafted or evaluated it.
     def test_rule_explicit_promotion(self):
         with tempfile.TemporaryDirectory() as tmp:
             s=Settings(Path(tmp)/'state.sqlite3');initialize_database(s);c=connect_database(s);seed(c,'Example','https://example.test')
@@ -54,6 +58,7 @@ class AdviceTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):MatchRules(**kwargs)
         self.assertAlmostEqual(MatchRules(street_weight=.40,name_weight=.25).name_weight,.25)
 
+    # Provider errors or invalid evidence references must not interfere with deterministic review.
     def test_advice_provider_failures_are_non_authoritative(self):
         from dataclasses import replace
         with tempfile.TemporaryDirectory() as tmp:
@@ -79,6 +84,7 @@ class AdviceTests(unittest.TestCase):
             self.assertEqual(c.execute('SELECT count(*) FROM decisions').fetchone()[0],0)
             c.close()
 
+    # Controlled learning sends aggregate statistics, not historical reviewer notes or individual records.
     def test_learning_pattern_advice_is_aggregate_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             s=Settings(Path(tmp)/'state.sqlite3',gemini_api_key='test-key',gemini_model='gemini-test')

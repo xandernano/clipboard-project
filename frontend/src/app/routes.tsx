@@ -1,3 +1,5 @@
+// Map each workspace URL to a view. Add navigation in Shell.tsx when adding a new top-level route.
+
 import type { RouteObject } from 'react-router';
 import { Analytics } from '../views/Analytics';
 import { Audit } from '../views/Audit';

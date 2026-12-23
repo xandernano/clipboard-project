@@ -1,7 +1,10 @@
+// Common React data access. A view reads through the injected client, so tests can exercise the same UI without real accounts.
+
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Read, ReadMeta } from '../domain/types';
 import type { ReconciliationClient, SimulationControls } from './client';
 
+// Only the test client has scenario controls; production uses the same read interface without them.
 type Client = ReconciliationClient & Partial<SimulationControls>;
 const Ctx = createContext<Client | null>(null);
 export const ClientProvider = ({ client, children }: { client: Client; children: ReactNode }) => <Ctx value={client}>{children}</Ctx>;
@@ -16,12 +19,14 @@ export function useRead<T>(key: string, get: (c: ReconciliationClient) => Promis
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => { setHeld({ key, state: { status: 'loading' } }); setAttempt((n) => n + 1); }, [key]);
   useEffect(() => {
+    // Ignore superseded replies and replies for an unmounted view. Otherwise a slow old request can overwrite newer evidence.
     let live = true, turn = 0;
     const load = () => {
       const mine = ++turn;
       if (client.settings?.().readMode === 'loading') setHeld({ key, state: { status: 'loading' } });
       get(client).then((r) => { if (live && mine === turn) setHeld({ key, state: { status: 'ready', ...r } }); }, (error: Error) => { if (live && mine === turn) setHeld({ key, state: { status: 'error', error, retry } }); });
     };
+    // After a decision or config change, ask the client for fresh local state. Never repeat the mutation itself.
     load(); const off = client.subscribe(load);
     return () => { live = false; off(); };
     // `get` is an inline function at every call site; `key` stands for it.

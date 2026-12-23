@@ -1,3 +1,5 @@
+// Observe manual, scheduled and targeted ingestion runs. Starting a run cannot approve or write anything.
+
 import { CheckCircle, XCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -10,6 +12,7 @@ import { ReadView } from '../ui/ReadView';
 const total = (r: Run) => (r.proposals ? Object.values(r.proposals).reduce((a, b) => a + b, 0) : null);
 export function Runs() { return <ReadView read={useRead('runs', (c) => c.runs())}>{(d) => <List runs={d} />}</ReadView>; }
 function List({ runs }: { runs: Run[] }) {
+  // Disable the trigger while a run is being started or the current run is in progress.
   const client = useClient(), nav = useNavigate(), [busy, setBusy] = useState(false), [err,setErr]=useState(""), running = runs.some((r) => r.state === 'running');
   return <><PageHead icon="radar" title="Runs" sub="A run reads the website and the CRM, then proposes changes. It cannot approve or write anything."><div><button className="btn ring" disabled={busy || running} onClick={async () => { setBusy(true); try { const r = await client.startRun(); nav(`/runs/${r.id}`); } catch(e){setErr(String(e))} finally { setBusy(false); } }}>{running ? 'A run is in progress' : 'Start a read-only run'}</button>{err&&<p role="alert">{err}</p>}</div></PageHead>
     {runs.length ? <div className="glass tbl"><table className="stack"><thead><tr><th scope="col">Run</th><th scope="col">Result</th><th scope="col">Pages read</th><th scope="col">Matched</th><th scope="col">Accounts</th><th scope="col">Differences</th><th scope="col">Started by</th></tr></thead><tbody>{runs.map((r) => <tr key={r.id}><td data-l="Run"><Link className="cover" to={`/runs/${r.id}`}><b>{stamp(r.startedAt)}</b></Link><span className="id faint">{r.id}</span></td><td data-l="Result"><ToneMark tone={RUN[r.state].tone}>{RUN[r.state].label}</ToneMark></td><td data-l="Pages read"><Cover r={r} /></td><td data-l="Matched">{r.matched === null ? <Missing /> : `${r.matched} of ${r.facilitiesFound}`}</td><td data-l="Accounts">{r.crmAccounts ?? <Missing />}</td><td data-l="Differences">{total(r) ?? <Missing />}</td><td data-l="Started by">{r.trigger === 'manual' ? 'Person' : 'Schedule'}</td></tr>)}</tbody></table></div> : <div className="glass card"><Blank icon="radar" title="No runs yet">The first scheduled run will appear here.</Blank></div>}</>;
@@ -20,6 +23,7 @@ export function RunDetail() {
   const { id = '' } = useParams(), back = <Back to="/runs">All runs</Back>, all = useRead('runs', (c) => c.runs());
   return <ReadView back={back} read={useRead(`run:${id}`, (c) => c.run(id))}>{(r) => { const list = all.status === 'ready' ? all.data : []; const prev = list.slice(list.findIndex((x) => x.id === r.id) + 1).find((x) => x.state === 'completed'); return <>{back}<Detail r={r} prev={prev} /></>; }}</ReadView>;
 }
+// Compare with a prior run where available. Missing counts remain missing, not zero.
 function Detail({ r, prev }: { r: Run; prev?: Run }) {
   const delta = (a: number | null, b?: number | null) => a === null || b === null || b === undefined ? <Missing /> : a === b ? 'No change' : `${a > b ? 'Up' : 'Down'} ${Math.abs(a - b)}`;
   return <>
@@ -34,6 +38,7 @@ function Detail({ r, prev }: { r: Run; prev?: Run }) {
       {r.proposals && <section className="glass card"><h2>{plural(total(r) ?? 0, 'difference')} found</h2><ul className="kinds">{CLASS_ORDER.filter((c) => r.proposals![c]).map((c) => <li key={c}><Icon3D name={CLASS[c].icon} size={60} /><b>{r.proposals![c]}</b><span>{r.proposals![c] === 1 ? CLASS[c].label : CLASS[c].plural}</span></li>)}</ul></section>}</>}</>;
 }
 
+// The optional digest analyzes recorded coverage and counts; no proposal or CRM state changes as a result.
 function RunDigest({r}:{r:Run}){
   const client=useClient(),[result,setResult]=useState<Advisory|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   if(!client.requestRunAdvice||r.state==='running')return null;

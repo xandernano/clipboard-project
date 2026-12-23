@@ -1,3 +1,5 @@
+// Inspect and edit local operator/source configuration. Credentials remain in the backend terminal environment.
+
 import { Link } from 'react-router';
 import { useState } from 'react';
 import { useClient, useRead } from '../data/hooks';
@@ -14,4 +16,5 @@ export function OperatorView() {
     <OperatorSettings o={o}/><Notice tone="info" title="Connection settings">Configure operator sources and credentials in the local backend. Runs do not modify CRM records.</Notice></>; }}</ReadView>;
 }
 
+// Send the expected configuration version when updating; stale edits should be rejected instead of overwriting a newer setting.
 function OperatorSettings({o}:{o:Operator}){const c=useClient(),[url,setUrl]=useState(o.sourceUrl),[name,setName]=useState(''),[newUrl,setNewUrl]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);if(!c.updateOperator)return null;const act=async(f:()=>Promise<void>)=>{setBusy(true);try{await f();setMsg('Operator settings saved.')}catch(e){setMsg(String(e))}finally{setBusy(false)}};return <section className="glass card"><h2>Operator settings</h2><label>Source website<input value={url} onChange={e=>setUrl(e.target.value)}/></label><button className="btn ring" disabled={busy||url===o.sourceUrl} onClick={()=>act(()=>c.updateOperator!(o.id,Number(o.adapterVersion),url))}>Save source</button><h3>Register another operator</h3><label>Name<input value={name} onChange={e=>setName(e.target.value)}/></label><label>Website<input value={newUrl} onChange={e=>setNewUrl(e.target.value)}/></label><button className="btn plain" disabled={busy||!name.trim()||!newUrl.trim()} onClick={()=>act(()=>c.registerOperator!(name,newUrl))}>Register operator</button>{msg&&<p role="status">{msg}</p>}</section>}

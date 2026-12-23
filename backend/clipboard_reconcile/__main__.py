@@ -9,13 +9,16 @@ from .crm_reader import CrmReader, CrmReadError, ASSESSMENT_MAPPING
 
 
 def main() -> None:
+    # All commands go through this entry point, including the scheduled daily run.
     parser = argparse.ArgumentParser(description="Ownership reconciliation local foundation")
     parser.add_argument("command", choices=["init-db", "config-status", "crm-ping", "crm-census", "gemini-ping", "run", "daily"])
     args = parser.parse_args()
+    # Read configuration from this terminal, not from a committed credentials file.
     settings = Settings.from_env()
     if args.command == "init-db":
         version = initialize_database(settings)
         print(json.dumps({"database_initialized": True, "schema_version": version}))
+    # Connectivity and census commands only read the CRM. They are safe setup checks.
     elif args.command in {"crm-ping", "crm-census"}:
         try:
             with CrmReader(settings, ASSESSMENT_MAPPING) as reader:
@@ -29,6 +32,7 @@ def main() -> None:
         print(json.dumps(result))
         if not result["gemini_reachable"]:
             raise SystemExit(1)
+    # Manual and scheduled runs share one pipeline so they cannot drift into different matching behavior.
     elif args.command in {"run","daily"}:
         from .reconciliation import run_reconciliation
         try:
@@ -40,10 +44,12 @@ def main() -> None:
             finally:
                 conn.close()
             print(json.dumps({"run_id":rid,"status":status}))
+            # A scheduler must see a failed exit code when coverage is incomplete, even if a run record was saved.
             if status!='completed':
                 parser.exit(1,"Reconciliation coverage is incomplete. Check local run history; no new approvals.\n")
         except Exception:
             parser.exit(1,"Reconciliation did not complete. Check local run history and configuration.\n")
+        # The optional digest runs after reconciliation succeeds. Provider failure does not undo the completed run.
         if args.command=="daily" and os.getenv("GEMINI_DAILY_DIGEST")=="true":
             from .advice import analyze
             from .database import connect_database

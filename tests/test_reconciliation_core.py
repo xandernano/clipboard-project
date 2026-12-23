@@ -1,3 +1,5 @@
+# Unit tests for discovery, matching and pure business rules. Plans are inspected without executing them.
+
 import unittest
 from decimal import Decimal
 import httpx
@@ -30,6 +32,7 @@ class CoreTests(unittest.TestCase):
             else: return httpx.Response(404)
             return httpx.Response(200,text=html)
         return scrape('https://example.test',transport=httpx.MockTransport(handler))
+    # A community can be discoverable from the homepage but omitted from the directory listing.
     def test_scrape_homepage_and_listing(self):
         c=self.source()
         self.assertTrue(c.complete)
@@ -38,20 +41,24 @@ class CoreTests(unittest.TestCase):
     def test_source_partial(self):
         self.assertFalse(self.source(True).complete)
         self.assertIsNone(absence_plan(account(),False))
+    # The address can establish continuity after a facility changes its public name.
     def test_rebrand_by_address(self):
         hit,_,_,outcome=resolve(self.location,[account(name='Old Name')])
         self.assertEqual(outcome,'matched')
         self.assertEqual(hit.account.id,'a')
         self.assertEqual(facility_plan(self.location,hit.account,'p').classification,'correction')
+    # Positive revenue AND positive receivables must produce a create plus successor-link plan, not a reparent.
     def test_protected(self):
         a=account(parent_id='old',lifetime_revenue=100,outstanding_ar=10)
         p=facility_plan(self.location,a,'p')
         self.assertEqual(p.classification,'protected_transition')
         self.assertEqual(p.operations[1]['fields'],{'successor_id':'$created_account_id'})
         self.assertEqual(p.operations[0]['fields']['parent_id'],'p')
+    # A known zero outstanding balance allows a normal parent correction despite past revenue.
     def test_zero_ar_direct(self):
         a=account(parent_id='old',lifetime_revenue=100,outstanding_ar=0)
         self.assertEqual(facility_plan(self.location,a,'p').classification,'reparent')
+    # Unknown required billing evidence must not be treated as a safe zero.
     def test_unknown_billing_blocked(self):
         a=account(parent_id='old',lifetime_revenue=None,outstanding_ar=10)
         self.assertEqual(facility_plan(self.location,a,'p').eligibility,'blocked')
@@ -68,6 +75,7 @@ class CoreTests(unittest.TestCase):
     def test_wrong_state_never_confident(self):
         hit,_,_,_=resolve(self.location,[account(state='MI')])
         self.assertIsNone(hit)
+    # A complete source census can support Needs Review, but not assume closure.
     def test_absence_conservative(self):
         self.assertEqual(absence_plan(account(),True).operations[0]['fields']['status'],'Needs Review')
     def test_exact_unchanged(self):

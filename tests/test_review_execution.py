@@ -1,3 +1,5 @@
+# Test review authorization and write orchestration using an in-memory CRM stand-in.
+
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -13,6 +15,7 @@ from backend.clipboard_reconcile.execution import execute,ExecutionError
 
 
 def acct(id,name,**kw):return parse_account({'id':id,'name':name,**kw},AccountMapping())
+# Update a local dictionary and record attempted operations so the test can prove what was and was not sent.
 class FakeWriter:
     def __init__(self,accounts,fail=False):self.records={a.id:a for a in accounts};self.calls=[];self.fail=fail
     def all_accounts(self):return list(self.records.values())
@@ -40,10 +43,12 @@ class ReviewTests(unittest.TestCase):
         self.pipeline()
     def pipeline(self):
         return run_reconciliation(self.s,source_loader=lambda _:SourceCensus((self.loc,),2,1,()),account_loader=lambda:self.accounts)
+    # A repeated observation should not bring a rejected revision back to the pending queue.
     def test_reject_stays_decided(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id'];decide(c,rid,'reject','Not enough evidence');self.pipeline()
         self.assertEqual(list_proposals(c)[0]['decision_state'],'rejected')
         self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1);c.close()
+    # Read back both accounts and verify that the old parent and billing history were preserved.
     def test_protected_split_fake_writer(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id']
         with self.assertRaises(ReviewError):decide(c,rid,'approve')
@@ -61,6 +66,7 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(any(p['decision_state']=='pending' for p in list_proposals(c)))
         with self.assertRaises(ExecutionError):execute(c,d['id'],w)
         c.close()
+    # Manual editing does not inherit approval from a prior revision.
     def test_review_edit_requires_fresh_revision_and_survives_repeat(self):
         c=connect_database(self.s);original=list_proposals(c)[0]
         updated=revise(c,original['id'],original['revision_id'],None,[{'field':'name','value':'Reviewed Name'}],'Reviewed public name',[])
@@ -70,10 +76,12 @@ class ReviewTests(unittest.TestCase):
         self.pipeline()
         self.assertEqual(list_proposals(c)[0]['revision_id'],updated['revision_id'])
         c.close()
+    # Change billing state after proposal generation and confirm that the mutation is never attempted.
     def test_stale_blocks_before_write(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id'];d=decide(c,rid,'approve',write_available=True)
         w=FakeWriter([replace(a,outstanding_ar=0) if a.id=='a' else a for a in self.accounts])
         self.assertEqual(execute(c,d['id'],w),'blocked');self.assertEqual(w.calls,[]);c.close()
+    # An unknown write outcome keeps its lock so another operation cannot blindly replay it.
     def test_partial_holds_lock(self):
         c=connect_database(self.s);rid=list_proposals(c)[0]['revision_id'];d=decide(c,rid,'approve',write_available=True);w=FakeWriter(self.accounts,True)
         self.assertEqual(execute(c,d['id'],w),'recovery_needed')
@@ -92,6 +100,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(w.records['absent'].note.count('Not observed'),1)
         c.close()
 
+    # A selected-facility run cannot determine that other facilities are gone.
     def test_targeted_run_does_not_create_global_absence(self):
         self.accounts.append(acct('absent','Unlisted Site',parent_id='p',address='99 Other Rd',city='Faraway',state='OH',postal_code='99999',status='Active',lifetime_revenue=0,outstanding_ar=0))
         c=connect_database(self.s);p=list_proposals(c)[0];op=p['operator_id']

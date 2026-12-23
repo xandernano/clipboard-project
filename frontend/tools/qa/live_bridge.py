@@ -1,5 +1,6 @@
 """Browser -> local FastAPI -> SQLite fixture. No upstream CRM or Gemini."""
 from playwright.sync_api import sync_playwright,expect
+# Use the production frontend against a locally seeded temporary database. Upstream writes and Gemini are disabled.
 with sync_playwright() as p:
     browser=p.chromium.launch()
     page=browser.new_page()
@@ -8,6 +9,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('QA Community',exact=True)).to_be_visible(timeout=20000)
     page.get_by_role('link',name='QA Community',exact=False).click()
     expect(page.get_by_role('heading',name='QA Community',exact=True)).to_be_visible(timeout=20000)
+    # Exercise the real HTTP review path; this isolated API must refuse approval while writing is disabled.
     approval=page.get_by_role('button',name='Approve revision 1')
     approval.click()
     page.get_by_role('dialog').get_by_role('button',name='Approve revision 1').click()

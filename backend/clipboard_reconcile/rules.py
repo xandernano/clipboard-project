@@ -8,6 +8,7 @@ from .reconciliation import now,uid,js,loads,audit
 def view(r):
     return {'id':r['id'],'version':r['version'],'status':r['status'],'config':asdict(MatchRules(**loads(r['config_json']))),
             'evaluation':loads(r['evaluation_json']) if r['evaluation_json'] else None,'created_at':r['created_at'],'promoted_at':r['promoted_at']}
+# Draft from the active version; validate the candidate without changing what the pipeline currently uses.
 def draft(c,base,config,rationale):
     if not rationale.strip():raise ValueError('Rationale required.')
     r=c.execute("SELECT * FROM rule_versions WHERE id=? AND status='active'",(base,)).fetchone()
@@ -21,6 +22,7 @@ def evaluate(c,rid):
     if not r:raise ValueError('Draft not found.')
     active=c.execute("SELECT * FROM rule_versions WHERE status='active'").fetchone()
     rules=MatchRules(**loads(r['config_json']));base=MatchRules(**loads(active['config_json']))
+    # Use labelled invented examples as a small regression suite, including a rename, wrong parent and competing location.
     l=Location('https://example.test/a','Example Manor','12 Oak St','Example','OH','12345',('Assisted Living',))
     cases=[({'name':'Example Manor','address':'12 Oak Street','city':'Example','state':'OH','postal_code':'12345'},True),
            ({'name':'Old Name','address':'12 Oak St','city':'Example','state':'OH','postal_code':'12345'},True),
@@ -29,6 +31,7 @@ def evaluate(c,rid):
            ({'name':'Example Manor','address':'12 Oak St','city':'Example','state':'OH','postal_code':'12345','parent_id':'wrong-parent'},True),
            ({'name':'Old Name','address':None,'city':'Example','state':'OH','postal_code':'12345'},False),
            ({'name':'Other Manor','address':'99 Pine St','city':'Example','state':'OH','postal_code':'12345'},False)]
+    # Measure precision and recall against those labels. These are regression checks, not calibrated production accuracy.
     def metrics(rule):
         tp=fp=fn=0
         for raw,truth in cases:
@@ -49,6 +52,7 @@ def evaluate(c,rid):
         except (ValueError,TypeError):continue
     def agreement(rule):
         return sum((lambda ca: ca.strong and ca.score>=rule.threshold)(candidate(site,a,rule))==accepted for site,a,accepted in history)
+    # Store the baseline identity and evaluation ID so later promotion cannot rely on an out-of-date comparison.
     evaluation={'id':uid(),'baseline_rule_id':active['id'],'labelled_cases':len(cases),'baseline':before,'candidate':after,
                 'passed':after['precision']>=before['precision'] and after['recall']>=before['recall'],
                 'historical_review_agreement':{'cases':len(history),'baseline':agreement(base),'candidate':agreement(rules)},
@@ -56,6 +60,7 @@ def evaluate(c,rid):
                 'limitation':'Synthetic regression cases only. Reviewer outcomes are not ground-truth labels.'}
     c.execute("UPDATE rule_versions SET status='evaluated',evaluation_json=? WHERE id=?",(js(evaluation),rid))
     return view(c.execute('SELECT * FROM rule_versions WHERE id=?',(rid,)).fetchone())
+# Promotion is an explicit human action. Check the active version and passing evaluation again inside the transaction.
 def promote(c,rid,active_id,evaluation_id,rationale):
     if not rationale.strip():raise ValueError('Rationale required.')
     c.execute('BEGIN IMMEDIATE')

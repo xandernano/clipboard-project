@@ -1,3 +1,5 @@
+# Test run persistence, coverage and semantic repeat suppression using temporary SQLite files and injected source/CRM loaders.
+
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,6 +12,7 @@ from backend.clipboard_reconcile.queries import list_proposals, facility_detail
 
 
 class PipelineTests(unittest.TestCase):
+    # Same observations should reuse the same revisions. Incomplete ingestion must not activate new changes.
     def test_persist_and_repeat(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ',{'OPERATOR_NAME':'Example Parent','OPERATOR_SOURCE_URL':'https://example.test'}):
             s=Settings(Path(tmp)/'state.sqlite3')
@@ -31,6 +34,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1)
             c.close()
 
+    # An unrelated account correction must not reopen a previously rejected ambiguous identity. Material changes still require review.
     def test_rejected_ambiguity_ignores_unrelated_candidate_edits(self):
         from dataclasses import replace
         from backend.clipboard_reconcile.review import decide
@@ -60,6 +64,7 @@ class PipelineTests(unittest.TestCase):
                 self.assertTrue(any(p['classification']=='ambiguous' and p['decision_state']=='pending' for p in list_proposals(c)))
             finally:c.close()
 
+    # Exercise the command used by the scheduler: a degraded run must be visible as a failed command.
     def test_cli_daily_exits_nonzero_on_incomplete_coverage(self):
         import contextlib, io
         from backend.clipboard_reconcile.__main__ import main

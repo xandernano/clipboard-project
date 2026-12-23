@@ -1,3 +1,6 @@
+# Run the same read-only reconciliation every day at 06:00 in the scheduler's local time.
+# Replace the private paths to install it deliberately. Do not put credentials in the cron entry or this repository.
+
 # Example only; not installed or enabled.
 # Private environment file must be owned by the operator and never committed.
 0 6 * * * /bin/bash -lc 'set -a; . /private/path/reconciliation.env; set +a; cd /path/to/clipboard-project && /path/to/python -m backend.clipboard_reconcile daily' >> /private/path/reconcile-daily.log 2>&1

@@ -14,8 +14,10 @@ from .matching import street,norm
 class ExecutionError(RuntimeError): pass
 
 
+# This is the only adapter that sends account mutations. Keeping it separate makes the scheduled read pipeline safe by design.
 class RemoteWriter:
     def __init__(self,settings,*,transport=None):
+        # The operator must explicitly enable writes, even if a valid CRM token is available.
         if os.getenv('CRM_WRITES_ENABLED')!='true' or not settings.crm_configured:
             raise ExecutionError('CRM writing is disabled.')
         self.reader=CrmReader(settings,ASSESSMENT_MAPPING,transport=transport)
@@ -23,6 +25,7 @@ class RemoteWriter:
     def account(self,id): return self.reader.account(id)
     def all_accounts(self): return self.reader.all_accounts()
     def _payload(self,fields):
+        # Translate approved internal fields into the CRM field names. Billing amounts and arbitrary keys are never writable here.
         allowed={'name','address','city','state','postal_code','care_offerings','parent_id','status','successor_id','duplicate_id','note'}
         if set(fields)-allowed: raise ExecutionError('Unapproved field is not writable.')
         return {ASSESSMENT_MAPPING.fields[k]: (v[0] if k=='care_offerings' and v else '' if k=='care_offerings' else v) for k,v in fields.items()}
@@ -31,6 +34,7 @@ class RemoteWriter:
         payload=self._payload(fields)
         try:
             resp=self.reader.client.request(method,path,json=payload)
+        # A timeout might mean the server applied the request before the reply was lost. Do not retry an uncertain creation.
         except httpx.HTTPError:
             raise ExecutionError('CRM mutation outcome uncertain; do not retry automatically.') from None
         if resp.status_code not in (200,201,204):
@@ -70,6 +74,7 @@ class RemoteWriter:
         return matches[0]
 
     def patch(self,id,fields):
+        # A PATCH has a known account ID; validate it and read the same record back regardless of the acknowledgement body.
         from urllib.parse import quote
         if not id or id in ('.','..') or '/' in id or '\\' in id:
             raise ExecutionError('Invalid account ID.')
@@ -80,6 +85,7 @@ class RemoteWriter:
         return self.account(id)
 
 
+# Check the actual returned values, not merely an HTTP success code.
 def verify_fields(account,fields):
     for k,v in fields.items():
         actual=getattr(account,k,None)
@@ -91,6 +97,7 @@ def verify_fields(account,fields):
 
 def execute(conn,decision_id,writer):
     """A persisted approved decision, fresh billing state, and verified steps are required."""
+    # First reserve the attempt and its locks in SQLite. A second click must not start another copy of the same execution.
     conn.execute('BEGIN IMMEDIATE')
     try:
         row=conn.execute('SELECT d.*,v.*,p.operator_id FROM decisions d JOIN proposal_revisions v ON v.id=d.revision_id JOIN proposals p ON p.id=v.proposal_id WHERE d.id=?',(decision_id,)).fetchone()
@@ -98,6 +105,7 @@ def execute(conn,decision_id,writer):
         if conn.execute('SELECT 1 FROM execution_attempts WHERE decision_id=?',(decision_id,)).fetchone():raise ExecutionError('Previous execution exists; manual recovery required.')
         ops=loads(row['operation_json']); expected=loads(row['preconditions_json']); attempt=uid()
         if not ops:raise ExecutionError('No approved operations.')
+        # Lock the operator and involved accounts before going to the CRM. Uncertain attempts retain locks for investigation.
         keys=['operator:'+row['operator_id']]+['account:'+x for x in expected]
         for key in keys:conn.execute('INSERT INTO execution_locks VALUES (?,?,?)',(key,decision_id,now()))
         conn.execute('INSERT INTO execution_attempts VALUES (?,?,?,?,?,?,?)',(attempt,decision_id,1,'revalidating',now(),None,None))
@@ -107,15 +115,18 @@ def execute(conn,decision_id,writer):
     except Exception:conn.rollback();raise
     started=False;verified=0;created=None
     try:
+        # Re-read the CRM immediately before any mutation. The proposal might have been correct yesterday but stale now.
         fresh={a.id:a for a in writer.all_accounts()}
         for id,before in expected.items():
             if id not in fresh or js(stable_account(fresh[id]))!=js(before):raise ExecutionError('Account changed since proposal; fresh review required.')
+        # Enforce the two-step CHOW shape again at write time and check current billing, not the old displayed values.
         if row['classification']=='protected_transition':
             if len(ops)!=2 or ops[0]['kind']!='create' or set(ops[1]['fields'])!={'successor_id'} or ops[1]['fields']['successor_id']!='$created_account_id' or protected(fresh[ops[1]['account_id']]) is not True:
                 raise ExecutionError('Protected ownership operation does not satisfy the billing SOP.')
         for op in ops:
             if op['kind']=='patch':
                 a=fresh[op['account_id']]
+                # Check target references and protected billing independently of whatever plan was stored.
                 if 'parent_id' in op['fields'] and (op['fields']['parent_id'] not in fresh or op['fields']['parent_id']==a.id):raise ExecutionError('Target parent is invalid.')
                 if 'parent_id' in op['fields'] and op['fields']['parent_id']!=a.parent_id and protected(a) is not False:
                     raise ExecutionError('Billing protection prevents direct reparenting.')
@@ -124,23 +135,29 @@ def execute(conn,decision_id,writer):
             else:
                 f=op['fields']
                 if f.get('parent_id') not in fresh:raise ExecutionError('Target parent is missing.')
+                # A fresh address collision means someone may already have created the account. Exclude only the protected predecessor.
                 if any(not (row['classification']=='protected_transition' and a.id==ops[1]['account_id']) and not a.successor_id and not a.duplicate_id and (a.status or '').lower()!='inactive'
                        and street(a.address)==street(f['address']) and norm(a.city)==norm(f['city']) and norm(a.state)==norm(f['state']) for a in fresh.values()):
                     raise ExecutionError('An existing current account already matches the proposed creation.')
         conn.execute("UPDATE execution_attempts SET status='executing' WHERE id=?",(attempt,))
         for i,op in enumerate(ops,1):
+            # Substitute the verified new account ID into the second CHOW step only after the create has completed.
             f={k:created if v=='$created_account_id' else v for k,v in op['fields'].items()}
             if op['kind']=='patch':
+                # Do one last freshness check close to PATCH; an earlier census is not a lock on the remote CRM.
                 a=writer.account(op['account_id'])
                 if js(stable_account(a))!=js(expected[a.id]):raise ExecutionError('Account changed immediately before the write.')
+            # Save intent before the network call. If the process stops here, do not guess whether the change happened.
             conn.execute("UPDATE execution_steps SET status='intent_recorded',intended_json=?,updated_at=? WHERE decision_id=? AND ordinal=?",(js(f),now(),decision_id,i))
             started=True
             remote=writer.create(f) if op['kind']=='create' else writer.patch(op['account_id'],f)
             if op['kind']=='create':created=remote.id
             conn.execute("UPDATE execution_steps SET status='remote_recorded',remote_account_id=?,updated_at=? WHERE decision_id=? AND ordinal=?",(remote.id,now(),decision_id,i))
+            # A separate GET proves which account changed and whether all approved fields landed.
             proof=writer.account(remote.id)
             if proof.id!=remote.id or (op['kind']=='patch' and proof.id!=op['account_id']) or not verify_fields(proof,f):raise ExecutionError('Returned record did not verify against approved values.')
             if op['kind']=='patch':
+                # Readback must also confirm that fields not authorized by the reviewer were preserved.
                 preserved={k:v for k,v in expected[op['account_id']].items() if k not in f}
                 actual={k:v for k,v in stable_account(proof).items() if k not in f}
                 if js(preserved)!=js(actual):raise ExecutionError('An unapproved field changed during write-back.')
@@ -150,6 +167,7 @@ def execute(conn,decision_id,writer):
             conn.execute("UPDATE execution_steps SET status='verified',after_json=?,updated_at=? WHERE decision_id=? AND ordinal=?",(js(stable_account(proof)),now(),decision_id,i));verified+=1
         status='applied';error=None
     except Exception:
+        # A precondition failure before mutation is safe to block. Once a mutation was attempted, investigate its result before any retry.
         status='recovery_needed' if started else 'blocked'
         error={'code':'recovery_required' if started else 'precondition_failed','message':'Remote change may be incomplete; investigate before any retry.' if started else 'Freshness or policy check failed; no mutation attempted.'}
         if started: conn.execute("UPDATE execution_steps SET status='unknown',updated_at=? WHERE decision_id=? AND status='intent_recorded'",(now(),decision_id))

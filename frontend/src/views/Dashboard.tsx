@@ -1,3 +1,5 @@
+// At-a-glance workspace health and review workload. Counts come from the latest local observations.
+
 import { CopySimple, EyeSlash, Plus, Question, ShieldCheck, TagSimple } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { useRead } from '../data/hooks';
@@ -13,6 +15,7 @@ export function Dashboard() { return <ReadView read={useRead('overview', (c) => 
 
 function Ready({ d, m }: { d: Overview; m: ReadMeta }) {
   const { run, facilities, proposals } = d, n = (f: (p: Overview['proposals'][number]) => boolean) => proposals.filter(f).length;
+  // Keep pending decisions and execution problems separate; both can require attention for different reasons.
   const pending = n((p) => p.decision.state === 'pending'), attention = proposals.filter(needsAttention), partial = m.completeness === 'partial';
   const execs: [ExecutionState | 'moving', number][] = [['verified', n((p) => p.execution.state === 'verified')], ['moving', n((p) => isMoving(p.execution.state))], ['stale', n((p) => p.execution.state === 'stale')], ['failed', n((p) => p.execution.state === 'failed')], ['recovery_needed', n((p) => p.execution.state === 'recovery_needed')]];
   const runs = [...d.recentRuns].filter((r) => r.state !== 'running').reverse();
@@ -52,6 +55,7 @@ function Census({ facilities, meta }: { facilities: Facility[]; meta: ReadMeta }
   const has = (f: Facility) => f.accounts.some((a) => a.role !== 'candidate');
   const rank = (f: Facility) => (f.classification === 'unchanged' ? 99 : CLASS_ORDER.indexOf(f.classification));
   const zone = (t: (f: Facility) => boolean) => facilities.filter(t).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  // One facility can have several CRM accounts. Group the facility tile by observed source coverage, not account count.
   const web = zone((f) => !!f.website && !has(f)), both = zone((f) => !!f.website && has(f)), crm = zone((f) => !f.website);
   const Tiles = ({ list }: { list: Facility[] }) => <ul className="tiles">{list.map((f) => { const G = GLYPH[f.classification]; return <li key={f.id}><Link to={f.proposalIds[0] ? `/proposals/${f.proposalIds[0]}` : `/facilities/${f.id}`} className={f.classification === 'unchanged' ? 'ok' : f.classification} style={{ '--c': CLASS[f.classification].color } as React.CSSProperties} data-tip={`${f.name}. ${CLASS[f.classification].label}`} aria-label={`${f.name}, ${CLASS[f.classification].label}`}>{G && <G size={17} weight="bold" aria-hidden />}</Link></li>; })}</ul>;
   return (

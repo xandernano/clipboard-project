@@ -4,10 +4,12 @@ usage: npm run build && npx vite preview --port 4173 &   then   python3 tools/qa
 import base64, math, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 OUT, DRY, FPS = sys.argv[1], '--dry' in sys.argv, 30
+# This optional capture script produces a walkthrough of the isolated UI only, not the required real assessment recording.
 DT = 1000 / FPS
 STEP = '''(dt)=>{const M=window.__m??=new Map();for(const a of document.getAnimations()){let t=M.get(a);const el=a.effect?.target;if(t===undefined){t=0;try{a.pause()}catch{}}else{const run=!(a instanceof CSSAnimation)||getComputedStyle(el,a.effect.pseudoElement||null).animationPlayState.split(',').some(x=>x.trim()==='running');if(run)t+=dt}
  M.set(a,t);const end=a.effect.getComputedTiming().endTime;if(t>=end){try{a.finish()}catch{}M.delete(a)}else a.currentTime=t}}'''
 CURSOR = '''()=>{const c=document.createElement('div');c.id='__c';c.setAttribute('popover','manual');c.style.cssText='position:fixed;inset:auto;left:0;top:0;margin:0;border:0;padding:0;background:none;overflow:visible;pointer-events:none;width:30px;height:30px;z-index:2147483647';c.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30" style="filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))"><path d="M5 3l18 12.5-8.2 1.4L10.3 25z" fill="#fff" stroke="#1F1F1F" stroke-width="2" stroke-linejoin="round"/></svg>';document.body.append(c);c.showPopover();window.__cur=(x,y,s)=>{if(document.querySelector('dialog[open]')&&!window.__top){c.hidePopover();c.showPopover();window.__top=1}if(!document.querySelector('dialog[open]'))window.__top=0;c.style.transform=`translate(${x-5}px,${y-3}px) scale(${s})`}}'''
+# Advance a controlled browser clock with each captured frame so interactions and animations are repeatable.
 class Film:
     def __init__(s, pg, sink): s.pg, s.sink, s.x, s.y, s.n, s.marks = pg, sink, 900, 520, 0, []; s.cdp = pg.context.new_cdp_session(pg)
     def frame(s, press=1.0):
@@ -44,6 +46,7 @@ class Film:
         raise SystemExit(f'never saw {text}')
     def mark(s, name): s.marks.append((s.n / FPS, name)); print(f'{s.n / FPS:6.1f}s {name}', flush=True)
 nav = lambda t: f'.rail a:has-text("{t}")'
+# This sequence demonstrates the fixture interface. Change the steps here when rehearsing a different test scenario.
 def story(f):
     f.mark('dashboard'); f.hold(1.6); f.show('.z2 .tiles a', 3); f.hold(.8); f.show('.z2 .tiles a', 10, .5); f.hold(.8); f.show('.z3 .tiles a', 0, .7); f.hold(.7)
     f.scroll(560, 1.2); f.hold(1.2); f.scroll(520, 1.0); f.show('.trend svg', 0, .5); b = f.box('.trend svg'); f.to(b['x'] + b['width'] * .52, b['y'] + 90, .6); f.hold(.8); f.top(1.0)

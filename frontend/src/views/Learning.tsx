@@ -1,3 +1,5 @@
+// Review saved matching versions and evaluation results. The reviewer, not Gemini, can explicitly promote a passing draft.
+
 import { useState } from 'react';
 import { useClient,useRead } from '../data/hooks';
 import type { Learning as L } from '../domain/types';
@@ -7,6 +9,7 @@ import { ReadView } from '../ui/ReadView';
 export function Learning() { return <ReadView read={useRead('learning', (c) => c.learning())}>{(d) => <Ready d={d} />}</ReadView>; }
 function Ready({ d }: { d: L }) {
   const client=useClient(),current=d.rules.find(r=>r.status==='active'),candidate=d.rules.find(r=>r.status==='candidate'),[config,setConfig]=useState<Record<string,string>>({}),[why,setWhy]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  // Keep edits and evaluation actions local to the rules API and show errors without claiming they succeeded.
   const act=async(f:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await f();setMessage('Saved to the local rule history.')}catch(e){setMessage(String(e))}finally{setBusy(false)}};
   return <><PageHead icon="spark" title="Advice and rules" sub="Review matching rules, test changes and explicitly choose which version is in use."/>
     {!current?<div className="glass card"><Blank icon="spark" title="No rule versions yet">Run reconciliation to initialize the rule configuration.</Blank></div>:<>

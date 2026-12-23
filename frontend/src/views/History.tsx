@@ -1,3 +1,5 @@
+// Observed ownership timeline. Display source snapshots, reviewed changes and execution evidence without claiming unknown effective dates.
+
 import { Link, useSearchParams } from 'react-router';
 import { useRead } from '../data/hooks';
 import { stamp } from '../domain/labels';
@@ -15,6 +17,7 @@ function Ready({ all }: { all: Facility[] }) {
   const [q, setQ] = useSearchParams();
   if (!all.length) return <><PageHead icon="signpost" title="Ownership history" /><div className="glass card"><Timeline events={[]} /></div></>;
   const f = all.find((x) => x.id === q.get('facility')) ?? all.find((x) => x.classification === 'protected_transition' && x.history.some((h) => h.kind === 'decision')) ?? all[0]!;
+  // The old and current account panels help explain why a protected CHOW transition preserves the predecessor.
   const old = f.accounts.find((a) => a.role === 'historical') ?? f.accounts.find((a) => a.protectedHistory), cur = f.accounts.find((a) => a.role === 'current' && a !== old);
   return <><PageHead icon="signpost" title="Ownership history" sub="What was observed, proposed, decided and confirmed. Dates are when this workspace saw something, not when it took legal effect." />
     <div className="selects one"><Select label="Facility" value={f.id} onChange={(v) => setQ({ facility: v }, { replace: true })} options={all.map((x) => [x.id, x.name] as const)} /></div>

@@ -11,9 +11,11 @@ class ReviewError(ValueError): pass
 
 
 def current(conn,revision_id):
+    # Approval refers to the exact visible revision, not simply the facility ID. Old evidence cannot authorize a new change.
     row=conn.execute(REVISION_SELECT+' WHERE v.id=?',(revision_id,)).fetchone()
     if not row or revision_id not in active_revisions(conn,row['operator_id']):
         raise ReviewError('Proposal is no longer current; refresh the review queue.')
+    # Even a previously complete proposal is blocked if the latest run could not establish reliable coverage.
     latest=conn.execute('SELECT status,coverage_state FROM runs WHERE operator_id=? ORDER BY created_at DESC LIMIT 1',(row['operator_id'],)).fetchone()
     if not latest or latest['status']!='completed' or latest['coverage_state']!='complete':
         raise ReviewError('Latest ingestion is not complete. Run reconciliation again.')
@@ -23,10 +25,12 @@ def current(conn,revision_id):
 
 
 def decide(conn,revision_id,decision,rationale=None,*,write_available=False):
+    # This transaction records the reviewer decision and feedback together. No CRM call occurs in this module.
     if decision not in ('approve','reject'): raise ReviewError('Invalid decision.')
     conn.execute('BEGIN IMMEDIATE')
     try:
         row=current(conn,revision_id)
+        # Rejecting needs no writer. Approving requires both a writable environment and an eligible nonempty plan.
         if decision=='approve':
             if not write_available: raise ReviewError('CRM changes are disabled. No approval was recorded.')
             if row['eligibility']!='eligible' or not loads(row['operation_json']):
@@ -42,6 +46,7 @@ def decide(conn,revision_id,decision,rationale=None,*,write_available=False):
 
 
 def revise(conn,pid,expected_revision_id,alternative_account_id,field_edits,rationale,evidence_ids):
+    # A manual edit is a new evidence-backed revision; require a reason so future reviewers can understand it.
     if not rationale or not rationale.strip(): raise ReviewError('Explain your proposed correction.')
     conn.execute('BEGIN IMMEDIATE')
     try:
@@ -51,6 +56,7 @@ def revise(conn,pid,expected_revision_id,alternative_account_id,field_edits,rati
         if row['classification'] in ('duplicate','absence') or not ev['source_record']:
             raise ReviewError('This classification cannot be changed through field editing.')
         if not set(evidence_ids).issubset({x['id'] for x in ev['evidence']}):raise ReviewError('Unknown evidence reference.')
+        # Only facility-facing fields are editable. Billing fields, parent links and system IDs cannot be overridden here.
         allowed={'name','address','city','state','postal_code','care_offerings'}
         edits={}
         for item in field_edits:
@@ -64,6 +70,7 @@ def revise(conn,pid,expected_revision_id,alternative_account_id,field_edits,rati
             edits[k]=v
         source={**ev['source_record'],**edits}
         loc=Location(next((x['reference'] for x in ev['evidence'] if x['source_kind']=='website'),'review'),**source)
+        # An alternative must come from the observed evidence; do not accept an arbitrary CRM ID from the browser.
         selected=alternative_account_id or (next(iter(prior)) if prior and row['classification']!='ambiguous' else None)
         if row['classification']=='ambiguous' and not selected:raise ReviewError('Select an alternative CRM account.')
         account=None
@@ -73,6 +80,7 @@ def revise(conn,pid,expected_revision_id,alternative_account_id,field_edits,rati
             account=parse_account(raw,AccountMapping())
             if account.successor_id or account.duplicate_id or (account.status or '').casefold()=='inactive':raise ReviewError('Historical or inactive account cannot be selected.')
         parent=next((x['fields'].get('parent_id') for x in existing if x['fields'].get('parent_id')),None)
+        # When an earlier plan did not specify a parent, identify it from the original run snapshots.
         if not parent:
             op=conn.execute('SELECT name FROM operators WHERE id=?',(row['operator_id'],)).fetchone()[0]
             from .matching import norm
@@ -80,10 +88,12 @@ def revise(conn,pid,expected_revision_id,alternative_account_id,field_edits,rati
             candidates=[a['id'] for a in matches if norm(a['name']).removesuffix(' parent account')==norm(op) and any(x.get('parent_id')==a['id'] for x in matches)]
             if len(candidates)!=1:raise ReviewError('Parent identity unavailable.')
             parent=candidates[0]
+        # Reapply the same policy after manual edits, particularly the CHOW gate. A reviewer cannot bypass it by editing fields.
         plan=facility_plan(loc,account,parent)
         if not plan:raise ReviewError('No change remains. Reject the original proposal instead.')
         from .reconciliation import stable_account
         expected={account.id:stable_account(account)} if account else {}
+        # Persist a new immutable revision instead of altering the prior proposal or its evidence.
         fingerprint=digest([pid,plan.eligibility,plan.operations,expected,source])
         if conn.execute('SELECT 1 FROM proposal_revisions WHERE fingerprint=?',(fingerprint,)).fetchone():raise ReviewError('This exact revision already exists.')
         rid=uid();ts=now()

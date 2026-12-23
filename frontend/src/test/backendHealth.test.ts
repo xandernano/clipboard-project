@@ -1,3 +1,5 @@
+// Exercise only the local readiness contract using injected fetch. Invalid bases and malformed responses must not be reported as healthy.
+
 import { describe, it, expect, vi } from 'vitest';
 import { getBackendHealth } from '../data/backendHealth';
 

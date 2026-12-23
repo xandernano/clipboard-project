@@ -1,3 +1,5 @@
+// Shared boundary for rendering a local read result. Keep loading/error/incomplete states explicit instead of filling missing data.
+
 import type { ReactNode } from 'react';
 import type { ReadState } from '../data/hooks';
 import type { ReadMeta } from '../domain/types';

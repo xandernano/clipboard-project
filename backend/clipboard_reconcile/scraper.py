@@ -12,6 +12,7 @@ class SourceError(RuntimeError):
 
 
 @dataclass(frozen=True)
+# This is the minimum facility record used by matching. The source URL is kept as evidence, not used as the CRM ID.
 class Location:
     source_ref: str
     name: str
@@ -24,6 +25,7 @@ class Location:
 
 
 @dataclass(frozen=True)
+# Completeness is a separate result from the list of locations; some readable pages do not prove the rest are absent.
 class SourceCensus:
     locations: tuple[Location, ...]
     pages: int
@@ -49,6 +51,7 @@ class Page(HTMLParser):
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
+        # Only visible content and selected structural tags belong in the source observation.
         if tag in ('style', 'script'):
             self.hidden = True
         if self.hidden:
@@ -84,10 +87,12 @@ class Page(HTMLParser):
 
 
 def parse_detail(url: str, page: Page) -> Location:
+    # The operator layout uses a detail list. If the layout changes, start here rather than changing the matcher.
     address = page.details.get('address', '')
     parts = [p.strip() for p in address.splitlines() if p.strip()]
     place = re.fullmatch(r'(.+),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)', parts[-1] if parts else '')
     care = tuple(dict.fromkeys(p.strip() for p in page.details.get('care offerings', '').splitlines() if p.strip()))
+    # Fail closed when required fields are missing. Otherwise a broken HTML layout could look like facilities disappearing.
     if len(page.headings) != 1 or len(parts) < 2 or not place or not care:
         raise SourceError('Required detail fields missing or malformed.')
     return Location(url, page.headings[0], ', '.join(parts[:-1]), *place.groups(), care, page.details.get('phone'))
@@ -95,6 +100,7 @@ def parse_detail(url: str, page: Page) -> Location:
 
 def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pages=40, max_locations=500, workers=4) -> SourceCensus:
     """Explore homepage and all advertised directory pages; partial reads never imply absence."""
+    # Stay within the configured website and bound how many requests can be made.
     origin = urlsplit(base_url)
     if origin.scheme != 'https' or not origin.hostname or origin.username or origin.password or origin.query or origin.fragment:
         raise SourceError('Set an HTTPS operator origin without credentials.')
@@ -103,6 +109,7 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
     errors, visited, locations = [], set(), []
     details, directory_details, advertised = set(), set(), set()
     expected = None
+    # Follow directory pagination and recognized community detail URLs only, not unrelated links on the page.
     def safe(href):
         u = urlsplit(urljoin(base, href))
         if (u.scheme, u.netloc) != (origin.scheme, origin.netloc) or u.fragment:
@@ -118,6 +125,7 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
                 with client.stream('GET',url) as resp:
                     if resp.status_code != 200:
                         raise SourceError('Source HTTP response was not successful.')
+                    # Stream with a size limit so an unexpected response cannot consume unbounded memory.
                     data = bytearray()
                     for chunk in resp.iter_bytes():
                         data.extend(chunk)
@@ -126,6 +134,7 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
                     return Page(data.decode(resp.encoding or 'utf-8',errors='replace'))
             except httpx.HTTPError:
                 raise SourceError('Source request failed.') from None
+        # Start with both the homepage and directory. A community may be linked from only one of them.
         queue = [base, urljoin(base,listing_path)]
         while queue:
             url=queue.pop(0)
@@ -146,6 +155,7 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
                     query=urlsplit(url).query
                     if number != (int(query.split('=')[1]) if query else 1) or total>max_pages or number>total:
                         errors.append('Directory pagination inconsistent.')
+                    # Use the advertised page count to discover every page, even if a navigation link is missing.
                     advertised.add((total,count))
                     if total<=max_pages:
                         queue.extend(urljoin(base,listing_path)+f'?page={i}' for i in range(2,total+1))
@@ -160,6 +170,7 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
                 else:
                     details.add(link)
                     if is_listing: directory_details.add(link)
+        # Reconcile the directory count and the homepage count separately; they can describe different coverage.
         if len(advertised)!=1 or (advertised and len(directory_details)!=next(iter(advertised))[1]):
             errors.append('Directory coverage does not match advertised count.')
         if expected is not None and len(details)!=expected:
@@ -169,10 +180,12 @@ def scrape(base_url: str, *, transport=None, listing_path='/communities', max_pa
         def read_detail(url):
             try: return parse_detail(url,fetch(url)),None
             except SourceError as e: return None,str(e)
+        # Fetch details in a small pool to reduce run time without hammering the website. Sorting makes processing repeatable.
         with ThreadPoolExecutor(max_workers=min(max(workers,1),4)) as pool:
             for location,error in pool.map(read_detail, sorted(details)):
                 if error: errors.append(error)
                 else: locations.append(location)
+    # Do not silently collapse two detail pages that appear to describe the same physical address. Flag them for review.
     identities={(x.address.casefold(),x.city.casefold(),x.state,x.postal_code) for x in locations}
     if len(identities)!=len(locations): errors.append('Duplicate physical addresses need review.')
     return SourceCensus(tuple(locations),len(visited)+len(details),expected,tuple(errors))

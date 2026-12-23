@@ -1,3 +1,5 @@
+// Use fake HTTP responses to test the production adapter, not the in-memory fixture client. No upstream network is needed.
+
 import { describe, expect, it, vi } from 'vitest';
 import { LiveReconciliationClient } from '../data/liveClient';
 describe('production client safety',()=>{
@@ -21,6 +23,7 @@ describe('production client safety',()=>{
  });
 });
 
+// These checks protect historical navigation and the distinction between a review decision and verified remote execution.
 describe('production client execution and exact revision',()=>{
   const at='2026-01-01T00:00:00Z';
   function response(value:unknown){return new Response(JSON.stringify(value),{status:200})}

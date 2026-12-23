@@ -1,3 +1,5 @@
+# Validate actual local API responses against the curated JSON contract, with upstream writes disabled.
+
 import json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch

@@ -4,6 +4,7 @@ import sqlite3
 
 from .settings import Settings
 
+# This version is the format of the local SQLite database, not the version of a matching rule.
 SCHEMA_VERSION = 1
 DEFAULT_SCHEMA = Path(__file__).resolve().parents[2] / "contracts" / "schema.sql"
 
@@ -15,6 +16,7 @@ class SchemaError(RuntimeError):
 def connect_database(settings: Settings, *, check_same_thread: bool = True) -> sqlite3.Connection:
     settings.database_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(settings.database_path, timeout=5.0, isolation_level=None, check_same_thread=check_same_thread)
+    # Named columns make query results easier to understand; foreign keys prevent dangling evidence and decision records.
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")
@@ -38,11 +40,13 @@ def initialize_database(settings: Settings, schema_path: Path = DEFAULT_SCHEMA) 
     script = schema_path.read_text(encoding="utf-8")
     conn = connect_database(settings)
     try:
+        # Reserve the write transaction while inspecting/initializing the database so two starts cannot race.
         conn.execute("BEGIN IMMEDIATE")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         if version == SCHEMA_VERSION:
             conn.commit()
             return version
+        # Never recreate a database just because its format is unfamiliar. A migration must be deliberate.
         if version != 0:
             raise SchemaError(f"Unsupported database schema version: {version}.")
         existing = conn.execute(
