@@ -14,8 +14,22 @@
 | D08 Progressive delivery | Accepted | Sound core before advanced workspace capabilities | Avoid overengineering a time-bounded project |
 
 ## Outstanding decisions
-See INTENT_REGISTRY. The next discovery round concerns operator registration, run triggers, review authorization, revisions, history, and workspace scope.
+See INTENT_REGISTRY. Round 2 is confirmed below. Next discovery concerns identity and matching signals.
 
 ## 2026-12-22 — Documentation and coordination
 - D09 Accepted: All documentation is role-neutral, SOP-oriented, and includes nontechnical procedures as well as technical implementation/line-level change guidance when code exists. See the documentation standard.
 - D10 Accepted as coordination boundary: A mock-backed frontend design may proceed before API integration; production interfaces and unresolved functional behavior remain subject to discovery and contract verification.
+
+## 2026-12-22 — Round 2: operational functionality
+
+| Decision | Status | Reasoning / trade-off | Intent / requirements |
+|---|---|---|---|
+| D11 Configurable operator adapters | Accepted | Reuse adapter contracts; avoid arbitrary-site crawling | INT-017/R21 |
+| D12 Daily, manual and targeted runs | Accepted | Recurring reconciliation and targeted investigation; scope provenance prevents false absence | INT-018/R22 |
+| D13 Individual and explicit selected bulk approval | Accepted | Reduce repetitive decisions without sacrificing per-revision human authorization | INT-019/R23 |
+| D14 Reviewer edits and alternative matches | Accepted | Correct bad proposals without bypassing validation; immutable revisions preserve audit | INT-020/R24 |
+| D15 Complete observed timeline | Accepted | Explain what was observed, decided and verified over time; storage grows | INT-021/R25 |
+| D16 Rule configuration workspace | Accepted | Make rules inspectable/changeable without hidden drift; versioned testing and promotion | INT-025/R26 |
+| D17 All planned capabilities, phased | Accepted | Deliver a sound core before optional breadth | INT-022/R27 |
+
+Exact batch eligibility, editable fields, configuration permissions, schema and release order remain to be specified. These are confirmed capabilities, not implementation claims.

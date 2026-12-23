@@ -25,4 +25,14 @@ Draft, pending detailed discovery and source contract verification.
 | R19 | Document installation, tests, assumptions and operating recovery | Core |
 | R20 | Keep credentials and private source data out of public Git | Core |
 
+| R21 | Register and configure supported operator adapters without exposing credentials | Planned enhancement |
+| R22 | Provide scheduled, manual and explicitly scoped targeted runs; isolate coverage and absence logic by scope | Core + phased enhancement |
+| R23 | Permit explicit selected bulk approvals of eligible fixed proposal revisions with per-item authorization and results | Planned enhancement |
+| R24 | Select alternative candidate or revise eligible proposed fields; validate and create a new immutable proposal revision requiring fresh approval | Planned enhancement |
+| R25 | Retain complete observed snapshots, ownership, proposal revisions, decisions and verified timeline provenance | Planned enhancement |
+| R26 | Provide rule configuration, versioning, validation, synthetic regression tests and explicit promotion while preserving hard invariants | Planned enhancement |
+| R27 | Provide all confirmed workspace capabilities through prioritized releases without claiming deferred functionality is implemented | Phased |
+
+Tier assignments for newly confirmed functionality are proposed; exact release sequencing remains open.
+
 Acceptance checks must be specific and independently reproducible. This baseline is not a claim of implementation or a copy of a private assessment rubric.

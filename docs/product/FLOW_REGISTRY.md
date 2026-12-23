@@ -25,10 +25,17 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F19 Verify/audit | Remote reread → before/after record and outcome | R13 |
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
 | F21 Analytics | Run, proposal, decision and execution records → metrics and run comparison | R15 |
-| F22 Schedule | Daily trigger → read-only pipeline (no autonomous approval) | R12 |
+| F22 Run orchestration | Daily/manual/targeted trigger → scope-specific read-only pipeline (no autonomous approval) | R12,R22 |
 | F23 Learning | Labeled outcomes → evaluation report and proposed rule revision → analyst promotion | R18 |
 | F24 API | Frontend action → validate, authorize, dispatch and return truthful status | R14 |
 | F25 Ops | Installation, run, inspect, recover, test and explain | R19 |
 
+| F26 Operator management | Select supported adapter and validate config → operator profile/version or validation failure | R21,R20 |
+| F27 Selected bulk approval | Select exact eligible revisions → explicit preview → per-item decisions → independent revalidation and execution outcomes | R07,R08,R23 |
+| F28 Proposal revision | Select alternative candidate/edit eligible fields → re-evaluate evidence and policy → immutable revision → fresh review | R06,R10,R24 |
+| F29 Rule configuration | Create draft → validate constraints → run benchmark → compare effects → explicitly promote version or retain prior version | R18,R26 |
+| F30 Scoped reconciliation | Select operator/facility scope → collect scoped data with scope provenance → classify only supported observations; no global absence inference | R12,R22 |
+| F31 Historical explorer | Select facility/time period → observed snapshots, revisions, decisions and verified events with timestamps and evidence | R16,R25 |
+
 ## Critical flow guards
-A partial crawl cannot justify mass absence actions. Approval applies to a fixed proposal revision, not a mutable intention. If the CRM preconditions change, stop and require a revised proposal and fresh decision. For a timed-out create, inspect the remote system rather than retry blindly. Record uncertainty explicitly.
+A partial crawl cannot justify mass absence actions. Approval applies to a fixed proposal revision, not a mutable intention. If the CRM preconditions change, stop and require a revised proposal and fresh decision. For a timed-out create, inspect the remote system rather than retry blindly. Record uncertainty explicitly. No batch authorization bypasses per-item validation or grants permission to a future revision. Targeted runs must not generate full-operator absence conclusions. Rule promotion only changes approved configurable settings, never hard safety policy.

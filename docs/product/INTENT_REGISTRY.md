@@ -18,14 +18,15 @@
 | INT-014 | Confirmed | Explicit human authorization for every CRM mutation |
 | INT-015 | Proposed | Python/FastAPI and SQLite backend |
 | INT-016 | Proposed | React/Vite + TypeScript frontend contract |
-| INT-017 | Open | Operator registration and configuration UX |
-| INT-018 | Open | Scheduled, manual and targeted run options |
-| INT-019 | Open | Individual-only versus explicit selected batch approval |
-| INT-020 | Open | Reviewer revision and alternative-match workflow |
-| INT-021 | Open | Historical timeline scope |
-| INT-022 | Open | Which advanced views ship in core vs later |
+| INT-017 | Confirmed | Configurable operator adapters, with registration/configuration controls |
+| INT-018 | Confirmed | Daily, manual full-scope and targeted reconciliation runs |
+| INT-019 | Confirmed | Individual decisions and explicit approval of selected eligible revisions in bulk |
+| INT-020 | Confirmed | Select alternative candidate and edit permitted proposed fields; fresh revision and approval required |
+| INT-021 | Confirmed | Complete observed timeline: snapshots, ownership, proposals and decisions |
+| INT-022 | Confirmed | All planned workspace features, prioritized by development phase |
 | INT-023 | Open | Matching signals, thresholds and conflict arbitration |
 | INT-024 | Open | API schema, status mapping and recovery implementation |
+| INT-025 | Confirmed | Rule configuration workspace with versioning, validation and testing before promotion |
 
 ## Change control
 Append dated decisions and rationale to DECISION_LOG; do not silently convert proposals into confirmed choices. Map changed intentions to requirements, flows, modules and acceptance tests.

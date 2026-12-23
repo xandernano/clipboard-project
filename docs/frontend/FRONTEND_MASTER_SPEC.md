@@ -12,9 +12,9 @@ Status: draft, not an implementation-ready contract yet. This document will beco
 | Ownership timeline | Observed current/historical relationships and evidence dates | F20 |
 | Run history | Census, coverage, errors, health checks, classification counts and run deltas | F06,F21 |
 | Audit history | Decisions, authorizations, operations, failures and verified deltas | F14,F18,F19 |
-| Rule configuration | Display versioned rules; editing/promotion subject to discovery and permissions | F23 |
+| Rule configuration | Draft versioned rules; validate, test, compare and explicitly promote subject to permissions | F23,F29 |
 | AI insights | Clearly advisory summaries and secondary evidence; show availability and limitations | F13,F23 |
-| Operator/configuration | Adapter and source metadata; no credential exposure | F01,F22 |
+| Operator/configuration | Configure supported adapters; scope runs; no credential exposure | F01,F22,F26,F30 |
 
 ## Interaction contract principles
 - Every read view supports loading, empty, failed and ready states.
@@ -26,6 +26,15 @@ Status: draft, not an implementation-ready contract yet. This document will beco
 - Do not construct direct CRM API calls or expose bearer tokens. Frontend only calls our backend.
 - Use synthetic typed mock fixtures before backend endpoints exist.
 - Nontechnical language by default; provide expandable technical evidence and raw rules metadata.
+
+## Confirmed Round 2 interactions
+- Operator configuration: select adapter, input permitted source settings, validate, save version; display invalid config without exposing secrets.
+- Run controls: daily schedule, manual full run, targeted operator/facility run. Show scope, completeness and targeted-run limitations.
+- Queue bulk approval: select eligible revisions, review each operation in a confirmation preview, confirm selected items explicitly; display individual results, including stale/ineligible/failure. No blanket approval or automatic selection by score.
+- Proposal revision: choose alternate CRM candidate or edit approved fields; show fresh preview and evidence, save a new revision for separate approval. Preserve prior revisions and decision history.
+- Full observed timeline: source and CRM snapshots, ownership observations, proposal revisions, decisions, verified events. Show observations separately from effective dates.
+- Rule workspace: versioned drafts, validation, test results and comparison, explicit promotion. No automatic tuning or editable bypass of billing/approval gates.
+- All views are in phased product scope; no requirement to ship every enhancement in the first release.
 
 ## Pending handoff details
 For each feature, freeze requirements, roles, user journey, endpoint, typed schema, state transitions, errors, edge cases and acceptance tests. Deliver OpenAPI, fixtures, and an integration test plan before frontend implementation. This outline is not permission to invent endpoints.
