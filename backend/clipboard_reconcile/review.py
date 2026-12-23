@@ -4,7 +4,7 @@ from .queries import active_revisions, REVISION_SELECT, get_proposal
 from .reconciliation import now,uid,js,loads,digest,audit
 from .crm_reader import parse_account,AccountMapping
 from .scraper import Location
-from .policy import facility_plan, protected, crm_care
+from .policy import facility_plan, protected
 from .matching import street, norm
 
 
@@ -73,7 +73,7 @@ def manual_draft(conn, row):
             action = 'create'
             base = {
                 'name': source.get('name'), 'address': source.get('address'), 'city': source.get('city'), 'state': source.get('state'),
-                'postal_code': source.get('postal_code'), 'care_offerings': [crm_care(x) for x in (source.get('care_offerings') or [])[:1]],
+                'postal_code': source.get('postal_code'), 'care_offerings': [x for x in (source.get('care_offerings') or [])[:1]],
                 'parent_id': _operator_parent(conn, row, ops, accounts), 'status': 'Active',
             }
             account_id = None if action == 'create' else account_id
@@ -84,7 +84,7 @@ def manual_draft(conn, row):
                     if source.get(k):
                         base[k] = source[k]
                 if source.get('care_offerings'):
-                    base['care_offerings'] = [crm_care(source['care_offerings'][0])]
+                    base['care_offerings'] = [source['care_offerings'][0]]
                 parent = _operator_parent(conn, row, ops, accounts)
                 if parent:
                     base['parent_id'] = parent

@@ -13,9 +13,9 @@ class Plan:
     reason: str
 
 
-# Keep the website wording. The CRM care field is free text, so a different label is a real difference.
+# Translate the website vocabulary to the CRM vocabulary when deciding whether a care difference is material.
 def crm_care(value):
-    return ' '.join(str(value or '').split())
+    return {'memory support':'Memory Care','short term rehabilitation nursing':'Skilled Nursing','short term rehabilitation':'Skilled Nursing'}.get(norm(value),value)
 
 
 def _shown(value):
@@ -25,7 +25,29 @@ def _shown(value):
 # Only supported fields are placed in the create payload. This CRM offers one care type, so use the first offering.
 def new_values(location,parent_id):
     return dict(name=location.name,address=location.address,city=location.city,state=location.state,
-                postal_code=location.postal_code,care_offerings=[crm_care(x) for x in location.care_offerings[:1] if crm_care(x)],parent_id=parent_id,status='Active')
+                postal_code=location.postal_code,care_offerings=[_shown(x) for x in location.care_offerings[:1] if _shown(x)],parent_id=parent_id,status='Active')
+
+
+def _material_difference(field, old, desired, location):
+    if field=='care_offerings':
+        return not (bool(old) and {norm(x) for x in old}.issubset({norm(crm_care(x)) for x in location.care_offerings}))
+    if field=='address':
+        return street(old)!=street(desired)
+    if field=='postal_code':
+        return zip5(old)!=zip5(desired)
+    if field in ('name','city','state','status'):
+        return norm(old)!=norm(desired)
+    return old!=desired
+
+
+def _visible_difference(field, old, desired):
+    if field=='care_offerings':
+        return bool(desired) and [_shown(x) for x in (old or ())]!=[_shown(x) for x in desired]
+    if field=='status':
+        return norm(old)!=norm(desired)
+    if field=='parent_id':
+        return old!=desired
+    return _shown(old)!=_shown(desired)
 
 
 def protected(account):
@@ -54,19 +76,14 @@ def facility_plan(location,account,parent_id,outcome='matched'):
                 {'kind':'create','fields':desired},
                 {'kind':'patch','account_id':account.id,'fields':{'successor_id':'$created_account_id'}}),
                 'This account has billing history and unpaid bills, so it stays with its current parent. A new account will be opened under the correct parent.')
-    # Include every field whose displayed value differs from the website, including abbreviations and care wording.
+    # Decide whether this account needs a correction using meaningful differences.
+    # Once a correction is needed, include every visibly different field in that same update.
+    material=any(_material_difference(k, getattr(account,k,None), v, location) for k,v in desired.items())
+    if not material: return None
     changes={}
     for k,v in desired.items():
-        old=getattr(account,k,None)
-        if k=='care_offerings':
-            equal=not v or [_shown(x) for x in (old or ())]==[_shown(x) for x in v]
-        elif k=='status':
-            equal=norm(old)==norm(v)
-        elif k=='parent_id':
-            equal=old==v
-        else:
-            equal=_shown(old)==_shown(v)
-        if not equal: changes[k]=v
+        if _visible_difference(k, getattr(account,k,None), v):
+            changes[k]=v
     if not changes: return None
     return Plan('reparent' if 'parent_id' in changes else 'correction','eligible',account.id,
         ({'kind':'patch','account_id':account.id,'fields':changes},),'This facility is listed by this operator, but the CRM account belongs to a different parent company.' if 'parent_id' in changes else 'This is the right facility, but some of its CRM details are out of date.')

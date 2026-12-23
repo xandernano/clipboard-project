@@ -79,8 +79,6 @@ class CoreTests(unittest.TestCase):
     def test_absence_conservative(self):
         self.assertEqual(absence_plan(account(),True).operations[0]['fields']['status'],'Needs Review')
     def test_exact_unchanged(self):
-        self.assertIsNone(facility_plan(self.location,account(address=self.location.address),'p'))
-        plan=facility_plan(self.location,account(),'p')
-        self.assertEqual(plan.operations[0]['fields'],{'address':self.location.address})
+        self.assertIsNone(facility_plan(self.location,account(),'p'))
 
 if __name__=='__main__': unittest.main()
