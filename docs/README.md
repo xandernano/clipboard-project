@@ -16,3 +16,6 @@ LEARNING_ROADMAP. Planned: CODE_WALKTHROUGH, PYTHON_REFERENCE, SQL_REFERENCE, AP
 
 ## Record lifecycle
 Confirmed intent → requirements → flows → contracts → work packages → code and tests → verification → documentation updates. A draft is not an implemented feature; a reported finding from earlier work is not a test result for this repository.
+
+## Documentation standard and pre-contract frontend handoff
+Follow [DOCUMENTATION_STANDARD](DOCUMENTATION_STANDARD.md). The [frontend pre-contract brief](frontend/FRONTEND_PRECONTRACT_BRIEF.md) and [collaborator prompt](frontend/CLAUDE_PRECONTRACT_PROMPT.md) permit mock-backed design only; the full API contract remains pending.
