@@ -15,10 +15,10 @@ Draft, pending detailed discovery and source contract verification.
 | R09 | Preserve historical accounts during financially protected transitions | Core |
 | R10 | Persist immutable revision decisions; suppress unchanged decided proposals using stable semantic fingerprints | Core |
 | R11 | Make repeated execution and partial recovery safe with durable checkpoints, remote IDs, freshness/authority checks and simple concurrency controls | Core |
-| R12 | Supply a daily schedule; fail safely on incomplete sources | Core |
+| R12 | Supply a configurable daily schedule and use common scoped pipeline; fail safely on incomplete sources | Core |
 | R13 | Verify each applied operation by remote readback; retain revision, evidence, decision, attempts, operation and before/after states | Core |
 | R14 | Expose typed, validated REST contracts for independent frontend | Core |
-| R15 | Offer filtering, run health, searchable audit history and metrics | Enhancement |
+| R15 | Offer filtering, run health (coverage, errors, census, match and proposal mix), searchable audit and SQL-derived run comparisons/metrics | Enhancement |
 | R16 | Show observed facility and ownership timeline | Enhancement |
 | R17 | Integrate only an available Gemini Developer API free-tier model for optional secondary evidence analysis, conflict/alternative analysis, reviewer suggestions and explanations, digest and controlled-learning evaluation assistance, with safe payload filtering and deterministic fallback | Enhancement |
 | R18 | Evaluate feedback against a versioned benchmark before rule promotion | Enhancement |

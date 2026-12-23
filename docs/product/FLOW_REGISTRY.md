@@ -9,7 +9,7 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F03 Extraction | Fetch pages → structured/raw facility records and parse errors | R01,R03 |
 | F04 CRM read | Authenticate and paginate → complete account census | R02 |
 | F05 Normalize | Raw snapshots → canonical records without loss of provenance | R03 |
-| F06 Health gate | Check source completeness, counts and errors → healthy/degraded/failed run | R12,R15 |
+| F06 Health gate | Check coverage, census, errors, matching and proposal mix → healthy/degraded/failed run; block unsupported absence | R12,R15 |
 | F07 Candidate search | Canonical facility → plausible facility accounts across all CRM parents | R04 |
 | F08 Identity resolution | Versioned weighted signals + raw evidence + history → ranked candidates, independent confidence dimensions, unknown/conflict flags and unresolved near ties | R04 |
 | F09 Classification | Resolved or unresolved identity + observed source/CRM changes → unchanged/correction/create/duplicate/absence/ambiguous (no confident classification from unresolved identity) | R05 |
@@ -24,7 +24,7 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F18 Recover | Interrupted/unknown execution → inspect remote outcome, use checkpoints, resume only still-valid authorized remaining steps or escalate | R11,R13 |
 | F19 Verify/audit | Remote reread and compare with intended operation → verified applied/partial/failed/unknown outcome and audit | R13 |
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
-| F21 Analytics | Run, proposal, decision and execution records → metrics and run comparison | R15 |
+| F21 Analytics | SQL over run, proposal, decision and execution records → metrics, clear denominators and run comparison | R15 |
 | F22 Run orchestration | Daily/manual/targeted trigger → scope-specific read-only pipeline (no autonomous approval) | R12,R22 |
 | F23 Learning | Reviewer feedback separated from validated fixture labels → deterministic evaluation and optional Gemini-assisted patterns → proposed rule version and regression comparison → explicit analyst promotion | R18 |
 | F24 API | Frontend action → validate, authorize, dispatch and return truthful status | R14 |

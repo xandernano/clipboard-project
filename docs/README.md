@@ -19,3 +19,6 @@ Confirmed intent → requirements → flows → contracts → work packages → 
 
 ## Documentation standard and pre-contract frontend handoff
 Follow [DOCUMENTATION_STANDARD](DOCUMENTATION_STANDARD.md). The [frontend pre-contract brief](frontend/FRONTEND_PRECONTRACT_BRIEF.md) and [collaborator prompt](frontend/CLAUDE_PRECONTRACT_PROMPT.md) permit mock-backed design only; the full API contract remains pending.
+
+## Implementation entry points
+[P01 Foundation SOP](learning/P01_FOUNDATION_SOP.md), [Work packages](engineering/WORK_PACKAGES.md), [Test master plan](engineering/TEST_MASTER_PLAN.md), and [Verification report](engineering/VERIFICATION_REPORT.md). P01 verified offline. Next P02/P03 read-only source integrations. 

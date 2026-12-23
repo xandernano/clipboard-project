@@ -34,6 +34,7 @@
 | INT-030 | Confirmed | Immutable revision authorization, immediate guarded execution, freshness checks, decision and execution idempotency, scoped recovery, per-item batch outcomes, concurrency controls and verified audit |
 | INT-031 | Confirmed | Gemini advisory requests on demand/daily digest, validated structured output, evidence references, versioned traceability and deterministic non-AI fallback; controlled learning via evaluated version proposals and human promotion |
 | INT-032 | Confirmed | Local modular architecture, direct SQL transactions, typed REST contracts, consistent errors, durable run state, restricted local origins and backend-only secrets |
+| INT-033 | Confirmed | Configurable daily read-only schedule, common scoped run pipeline, run-health gates, SQL analytics, Gemini advisory digest and safe recovery |
 
 Exact signal weights, numerical thresholds and source field mappings remain subject to fixture calibration and source-contract verification; architecture is confirmed.
 

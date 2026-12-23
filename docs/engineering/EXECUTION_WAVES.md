@@ -1,15 +1,15 @@
-# Execution waves — proposed
+# Execution waves — locked implementation order
 
-Do not begin implementation before intent and contracts are resolved for the affected package.
+Core first; no new product features. Source-specific mapping and actual API contract verification remain gates for affected packages. See [WORK_PACKAGES](WORK_PACKAGES.md) for bounded prompts and acceptance checks.
 
-1. **Contract foundation:** configuration, data schemas, source adapter and CRM interfaces, policy and API boundary. Create synthetic fixtures, establish tests and secret boundaries.
-2. **Source/state:** split scraper, CRM reader, normalization, persistence and snapshots into isolated packages. Verify coverage and schemas independently.
-3. **Reconciliation:** candidate matching, change classification, policy, proposal fingerprinting and run gates. Test deterministic output, duplicate vs historical ownership, and source incompleteness.
-4. **Human decisions and execution:** durable revision-bound approval, revalidation, operation checkpoints, recovery and readback. Test all policy gates and unknown create outcomes before any live write.
-5. **API and integration:** freeze OpenAPI, build endpoint adapters, produce mock data and handoff to frontend collaborator, verify contracts and end-to-end fake CRM.
-6. **Operational enhancements:** scheduler, run health, history, SQL analytics, Gemini free-tier advisory integration and controlled learning. Core must remain functional offline.
-7. **Release:** verify synthetic fixtures, then private authorized environment with reviewer decisions. Record actual results and discrepancies honestly.
+| Wave | Packages | Release gate |
+|---|---|---|
+| 0 Foundation | P01 settings and SQLite initialization | Offline versioned schema/secret-safe settings tests |
+| 1 Read-only sources/state | P02 CRM adapter, P03 operator scraper and snapshots, P04 normalization | Full scoped reads, coverage health, raw/canonical validation; no writes |
+| 2 Reconciliation | P05 identity matching, P06 classification/policy/proposals | Synthetic difficult cases; compare actual authorized read-only census privately; deterministic repeat |
+| 3 Human decisions/execution | P07 decisions/revisions, P08 guarded execution/audit | All approval/billing/staleness/checkpoint/recovery tests against fake CRM; no live writes |
+| 4 API integration | P09 FastAPI endpoints/contract tests | Local runtime JSON matches candidate OpenAPI, integrate frontend collaborator |
+| 5 Operations and previously confirmed differentiators | P10 schedule/health/analytics/history, P11 Gemini and controlled learning/configuration | Recurring read-only runs, durable state, Gemini synthetic integration and offline fallback; calibrated rules explicitly promoted |
+| 6 Release | P12 operational validation/handoff | Real reviewer decisions only after private adapter compatibility and safety gates; actual CRM readback, honest logs and SOP |
 
-**Scope gate:** Do not introduce new packages or product features beyond the confirmed scope. For M14, implement the single Gemini adapter with synthetic integration check, input safety gate, bounded requests and local fallback. Verify live credentials only when provided securely and within authorization; do not enable billing or send confidential/private inputs. No separate AI infrastructure or extra provider routing is required.
-
-Dependencies: source/state → matching → classification → policy → proposal → decision → execution → audit. Frontend can work against frozen contracts before implementation finishes. Learning depends on reliable labels and versioned benchmark. No live scheduling until state durability and guards are verified.
+Dependency chain: P01 → P02/P03/P04 → P05 → P06 → P07 → P08 → P09. P10 draws on persisted run/review/audit state; P11 uses proposals, validated evidence and labels without controlling core. P12 depends on all applicable verification. Frontend may mock against v0.1 contracts before actual runtime route tests; no independent CRM or Gemini calls. No live schedule deployment; config example only. Do not create unnecessary services or infrastructure.

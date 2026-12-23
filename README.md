@@ -2,7 +2,7 @@
 
 An independent portfolio project for continuous facility identity and corporate ownership reconciliation. Designed to reconcile external operator listings against CRM records while preserving account history and requiring explicit human authorization for all mutations.
 
-**Status:** Design and intent discovery. No production backend, frontend, or verified live reconciliation is claimed yet.
+**Status:** Implementation started. P01 local configuration and SQLite initialization tested offline; reconciliation pipeline, API endpoints, frontend and live writes are not implemented yet.
 
 ## Goals
 - Reusable operator-adapter architecture, with one initial operator integration.
@@ -10,6 +10,15 @@ An independent portfolio project for continuous facility identity and corporate 
 - TypeScript frontend implemented independently against the published contracts.
 - Deterministic matching and business rules; optional AI evidence assistance and controlled learning.
 - Traceable human decisions, guarded writes, safe reruns, and operational visibility.
+
+## Local foundation quickstart
+From repository root with Python 3.12:
+```sh
+python -m backend.clipboard_reconcile config-status
+python -m backend.clipboard_reconcile init-db
+python -m unittest discover -s tests -v
+```
+The .env.example lists environment variables but is not automatically read. Keep real credentials in a private shell/environment manager. The commands perform no network requests. Initialization is versioned and non-destructive for the supported current schema. See [foundation SOP](docs/learning/P01_FOUNDATION_SOP.md).
 
 ## Engineering record
 

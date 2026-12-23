@@ -26,3 +26,6 @@ Proposed logical Python modules in one deployable app; names are not frozen file
 | M20 Orchestration | Scoped runs and scheduling | F22,F25,F30 |
 
 Each module package will define inputs, outputs, allowed edits, dependencies, tests, risks, and handoff artifacts. No service can bypass M12/M13 to write to CRM.
+
+## Implementation status
+P01 foundation implements the settings portion of M01 and versioned local schema initialization/base connection portion of M06. Remaining M01/M06 service config models, repositories and queries are not implemented yet. Other modules remain planned.
