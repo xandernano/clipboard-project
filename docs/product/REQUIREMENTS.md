@@ -1,0 +1,28 @@
+# Requirements baseline
+
+Draft, pending detailed discovery and source contract verification.
+
+| ID | Requirement | Tier |
+|---|---|---|
+| R01 | Discover all relevant facility pages and extract identity, address and care offerings | Core |
+| R02 | Retrieve CRM accounts through authenticated, paginated, validated reads | Core |
+| R03 | Normalize source records while retaining raw evidence | Core |
+| R04 | Resolve identities across rebrands, address drift and duplicates | Core |
+| R05 | Classify unchanged matches, corrections, missing records, duplicate candidates and absent listings | Core |
+| R06 | Generate specific evidence-backed proposed operations | Core |
+| R07 | Show evidence and accept explicit human review decisions | Core |
+| R08 | Revalidate authorization, data freshness and billing-preservation policy before writes | Core |
+| R09 | Preserve historical accounts during financially protected transitions | Core |
+| R10 | Persist decisions; suppress identical decided proposals | Core |
+| R11 | Make repeated execution and partial recovery safe | Core |
+| R12 | Supply a daily schedule; fail safely on incomplete sources | Core |
+| R13 | Verify applied changes and log their before/after states | Core |
+| R14 | Expose typed, validated REST contracts for independent frontend | Core |
+| R15 | Offer filtering, run health, searchable audit history and metrics | Enhancement |
+| R16 | Show observed facility and ownership timeline | Enhancement |
+| R17 | Explain conflicting evidence with optional advisory AI | Enhancement |
+| R18 | Evaluate feedback against a versioned benchmark before rule promotion | Enhancement |
+| R19 | Document installation, tests, assumptions and operating recovery | Core |
+| R20 | Keep credentials and private source data out of public Git | Core |
+
+Acceptance checks must be specific and independently reproducible. This baseline is not a claim of implementation or a copy of a private assessment rubric.
