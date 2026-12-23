@@ -5,7 +5,7 @@ All automated tests use a fake adapter. No automatic retry after uncertain write
 """
 import os
 import httpx
-from .crm_reader import CrmReader, ASSESSMENT_MAPPING, parse_account, CrmReadError
+from .crm_reader import CrmReader, ASSESSMENT_MAPPING, CrmReadError
 from .reconciliation import uid,now,js,loads,audit,stable_account
 from .policy import protected
 from .matching import street,norm
@@ -15,10 +15,10 @@ class ExecutionError(RuntimeError): pass
 
 
 class RemoteWriter:
-    def __init__(self,settings):
+    def __init__(self,settings,*,transport=None):
         if os.getenv('CRM_WRITES_ENABLED')!='true' or not settings.crm_configured:
             raise ExecutionError('CRM writing is disabled.')
-        self.reader=CrmReader(settings,ASSESSMENT_MAPPING)
+        self.reader=CrmReader(settings,ASSESSMENT_MAPPING,transport=transport)
     def close(self): self.reader.client.close()
     def account(self,id): return self.reader.account(id)
     def all_accounts(self): return self.reader.all_accounts()
@@ -27,17 +27,57 @@ class RemoteWriter:
         if set(fields)-allowed: raise ExecutionError('Unapproved field is not writable.')
         return {ASSESSMENT_MAPPING.fields[k]: (v[0] if k=='care_offerings' and v else '' if k=='care_offerings' else v) for k,v in fields.items()}
     def _send(self,method,path,fields):
+        """Accept a success acknowledgement, not an assumed full account response."""
+        payload=self._payload(fields)
         try:
-            resp=self.reader.client.request(method,path,json=self._payload(fields))
-            if resp.status_code not in (200,201):raise ExecutionError('CRM mutation did not return success; verify remotely before recovery.')
-            return parse_account(resp.json(),ASSESSMENT_MAPPING)
-        except (httpx.HTTPError,ValueError,CrmReadError):
+            resp=self.reader.client.request(method,path,json=payload)
+        except httpx.HTTPError:
             raise ExecutionError('CRM mutation outcome uncertain; do not retry automatically.') from None
-    def create(self,fields):return self._send('POST','accounts',fields)
+        if resp.status_code not in (200,201,204):
+            raise ExecutionError('CRM mutation did not return success; verify remotely before recovery.')
+        try:
+            return resp.json()
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _returned_id(body):
+        if not isinstance(body,dict):
+            return None
+        # Known ID field from the account read contract; accept a common data envelope.
+        values=[body]
+        if isinstance(body.get('data'),dict):
+            values.append(body['data'])
+        ids={v['account_id'] for v in values if isinstance(v.get('account_id'),str) and v['account_id'].strip()}
+        if len(ids)>1:
+            raise ExecutionError('CRM returned conflicting account identities.')
+        return next(iter(ids),None)
+
+    def create(self,fields):
+        # Snapshot IDs before POST. Never use a pre-existing record as proof of creation.
+        before={a.id for a in self.all_accounts()}
+        response=self._send('POST','accounts',fields)
+        returned_id=self._returned_id(response)
+        if returned_id:
+            if returned_id in before:
+                raise ExecutionError('CRM returned a pre-existing account ID for creation.')
+            return self.account(returned_id)
+        # A documented success status without an ID can be reconciled read-only.
+        # Require exactly one new account matching *all* approved values.
+        matches=[a for a in self.all_accounts() if a.id not in before and verify_fields(a,fields)]
+        if len(matches)!=1:
+            raise ExecutionError('New account identity is not uniquely verified; investigate manually.')
+        return matches[0]
+
     def patch(self,id,fields):
         from urllib.parse import quote
-        if not id or id in ('.','..') or '/' in id or '\\' in id:raise ExecutionError('Invalid account ID.')
-        return self._send('PATCH','accounts/'+quote(id,safe=''),fields)
+        if not id or id in ('.','..') or '/' in id or '\\' in id:
+            raise ExecutionError('Invalid account ID.')
+        response=self._send('PATCH','accounts/'+quote(id,safe=''),fields)
+        returned_id=self._returned_id(response)
+        if returned_id and returned_id!=id:
+            raise ExecutionError('CRM returned an unexpected account ID.')
+        return self.account(id)
 
 
 def verify_fields(account,fields):
@@ -99,11 +139,13 @@ def execute(conn,decision_id,writer):
             if op['kind']=='create':created=remote.id
             conn.execute("UPDATE execution_steps SET status='remote_recorded',remote_account_id=?,updated_at=? WHERE decision_id=? AND ordinal=?",(remote.id,now(),decision_id,i))
             proof=writer.account(remote.id)
-            if not verify_fields(proof,f):raise ExecutionError('Returned record did not verify against approved values.')
+            if proof.id!=remote.id or (op['kind']=='patch' and proof.id!=op['account_id']) or not verify_fields(proof,f):raise ExecutionError('Returned record did not verify against approved values.')
             if op['kind']=='patch':
                 preserved={k:v for k,v in expected[op['account_id']].items() if k not in f}
                 actual={k:v for k,v in stable_account(proof).items() if k not in f}
                 if js(preserved)!=js(actual):raise ExecutionError('An unapproved field changed during write-back.')
+                if proof.raw.get('phone')!=a.raw.get('phone') or proof.raw.get('created_by_candidate')!=a.raw.get('created_by_candidate'):
+                    raise ExecutionError('An unapproved source attribute changed during write-back.')
 
             conn.execute("UPDATE execution_steps SET status='verified',after_json=?,updated_at=? WHERE decision_id=? AND ordinal=?",(js(stable_account(proof)),now(),decision_id,i));verified+=1
         status='applied';error=None

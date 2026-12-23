@@ -5,7 +5,7 @@ import type { Advisory, AuditEvent, Facility, Learning, Operator, Overview, Prop
 export interface ReconciliationClient {
   overview(): Promise<Read<Overview>>;
   proposals(): Promise<Read<Proposal[]>>;
-  proposal(id: string): Promise<Read<Proposal>>;
+  proposal(id: string, revisionId?: string): Promise<Read<Proposal>>;
   facilities(): Promise<Read<Facility[]>>;
   facility(id: string): Promise<Read<Facility>>;
   runs(): Promise<Read<Run[]>>;

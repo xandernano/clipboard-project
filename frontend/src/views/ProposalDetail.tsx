@@ -10,8 +10,9 @@ import { ReadView } from '../ui/ReadView';
 
 export function ProposalDetail() {
   const { id = '' } = useParams(), loc = useLocation(), from = (loc.state as { from?: string } | null)?.from ?? '/queue';
+  const revisionId = new URLSearchParams(loc.search).get('revision_id') ?? undefined;
   const back = <Back to={from}>Back to the review queue</Back>;
-  return <ReadView back={back} read={useRead(`proposal:${id}`, (c) => c.proposal(id))}>{(p) => <>{back}<Ready p={p} /></>}</ReadView>;
+  return <ReadView back={back} read={useRead(`proposal:${id}:${revisionId??''}`, (c) => c.proposal(id,revisionId))}>{(p) => <>{back}<Ready p={p} /></>}</ReadView>;
 }
 
 function Ready({ p }: { p: Proposal }) {

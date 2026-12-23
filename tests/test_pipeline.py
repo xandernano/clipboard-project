@@ -30,3 +30,44 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(latest,'partial')
             self.assertEqual(c.execute('select count(*) from proposal_revisions').fetchone()[0],1)
             c.close()
+
+    def test_rejected_ambiguity_ignores_unrelated_candidate_edits(self):
+        from dataclasses import replace
+        from backend.clipboard_reconcile.review import decide
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ',{'OPERATOR_NAME':'Example Parent','OPERATOR_SOURCE_URL':'https://example.test'}):
+            s=Settings(Path(tmp)/'state.sqlite3')
+            loc=Location('https://example.test/communities/a','Example at Union Square','118 Oak St','Example','OH','12345',('Assisted Living',))
+            def account(**data): return parse_account(data,AccountMapping())
+            records=[
+                account(id='p',name='Example Parent'),
+                account(id='plausible',name='Union Square Senior Living',parent_id='p',address='240 Market St',city='Example',state='OH',postal_code='12345',status='Active'),
+                account(id='unrelated',name='Other Facility',parent_id='p',address='10 Pine St',city='Elsewhere',state='OH',postal_code='99999',status='Active'),
+            ]
+            def run(): return run_reconciliation(s,source_loader=lambda _:SourceCensus((loc,),2,1,()),account_loader=lambda:records)
+            run()
+            c=connect_database(s)
+            try:
+                p=next(p for p in list_proposals(c) if p['classification']=='ambiguous')
+                decide(c,p['revision_id'],'reject','Identity unconfirmed.')
+                records[2]=replace(records[2], name='Other Facility corrected')
+                run()
+                ambiguous=[p for p in list_proposals(c) if p['classification']=='ambiguous']
+                self.assertEqual(len(ambiguous),1)
+                self.assertEqual(ambiguous[0]['decision_state'],'rejected')
+                # Material changes to the plausible account do still require new review.
+                records[1]=replace(records[1],address='241 Market St')
+                run()
+                self.assertTrue(any(p['classification']=='ambiguous' and p['decision_state']=='pending' for p in list_proposals(c)))
+            finally:c.close()
+
+    def test_cli_daily_exits_nonzero_on_incomplete_coverage(self):
+        import contextlib, io
+        from backend.clipboard_reconcile.__main__ import main
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ',{'OPERATOR_NAME':'Example Parent','OPERATOR_SOURCE_URL':'https://example.test','RECONCILE_DB_PATH':str(Path(tmp)/'state.sqlite3')}):
+            s=Settings.from_env()
+            def account(**data): return parse_account(data,AccountMapping())
+            rid=run_reconciliation(s,source_loader=lambda _:SourceCensus((),1,1,('detail failed',)),account_loader=lambda:[account(id='p',name='Example Parent'),account(id='child',name='Child',parent_id='p')])
+            with patch('sys.argv',['clipboard_reconcile','daily']),patch('backend.clipboard_reconcile.reconciliation.run_reconciliation',return_value=rid),contextlib.redirect_stdout(io.StringIO()) as out,contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exc: main()
+                self.assertEqual(exc.exception.code,1)
+                self.assertIn('"status": "degraded"',out.getvalue())

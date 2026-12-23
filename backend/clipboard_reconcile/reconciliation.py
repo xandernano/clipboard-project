@@ -182,7 +182,12 @@ def run_reconciliation(settings, *, operator_id=None, trigger='manual', facility
                 if not complete: continue
                 a=hit.account if hit else None
                 p=facility_plan(loc,a,parent.id,outcome)
-                plans=[(p,[a] if a else [c.account for c in ranked[:5]] if outcome=='ambiguous' else [],hit.score if hit else None)]
+                # Only material competing identities enter the fingerprint. The wider ranked
+                # list stays visible for review, but an unrelated candidate's field edit
+                # must not resurrect an unchanged rejected ambiguity.
+                competing=[c.account for c in ranked if not c.account.successor_id and not c.account.duplicate_id
+                           and (c.account.status or '').casefold()!='inactive' and (c.strong or plausible_candidate(loc,c))]
+                plans=[(p,[a] if a else competing if outcome=='ambiguous' else [],hit.score if hit else None)]
                 if hit:
                     for c in dups:
                         if c.account.id not in assignments or assignments[c.account.id]=={fid}:

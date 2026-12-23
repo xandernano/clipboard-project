@@ -42,7 +42,7 @@ python -m backend.clipboard_reconcile run
 python -m uvicorn backend.clipboard_reconcile.api:app --host 127.0.0.1 --port 8765
 ```
 
-Check each command succeeded before continuing. A successful reconciliation prints a run ID. The application stores local state in `state/reconciliation.sqlite3` by default. The example environment file is a reference, not a file that Python loads automatically.
+Check each command succeeded before continuing. A successful reconciliation prints a run ID and completed status. An incomplete run exits with a failure status. The application stores local state in `state/reconciliation.sqlite3` by default. The example environment file is a reference, not a file that Python loads automatically.
 
 **Terminal 2 — Web interface** (from the repository root)
 
@@ -69,4 +69,4 @@ The [daily schedule example](ops/daily.cron.example) shows how to run read-only 
 
 ## Current status
 
-The live source and CRM were read privately; local reconciliation, the UI and the optional Gemini connection were tested. Write-back was rehearsed with an isolated writer only. **No assessment CRM changes have been made during development or QA.** Actual remote write compatibility and the final reviewer-approved correction remain separate release steps. See the [QA record](docs/engineering/LOCKED_SCOPE_QA.md) for the evidence and limits.
+The live source and CRM were read privately; local reconciliation, the UI and the optional Gemini connection were tested. Write-back was rehearsed end to end through the actual HTTP adapter against an isolated endpoint. **No assessment CRM changes have been made during development or QA.** The [final authorized review session](docs/learning/OPERATE_AND_WALKTHROUGH.md#final-authorized-review-session) is the remaining assessment step, including the first actual write/readback compatibility check, verification rerun, recording and submission. See the [QA record](docs/engineering/LOCKED_SCOPE_QA.md) for the evidence and limits.

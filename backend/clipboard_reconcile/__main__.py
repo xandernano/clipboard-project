@@ -33,7 +33,15 @@ def main() -> None:
         from .reconciliation import run_reconciliation
         try:
             rid=run_reconciliation(settings,trigger="daily" if args.command=="daily" else "manual")
-            print(json.dumps({"run_id":rid}))
+            from .database import connect_database
+            conn=connect_database(settings)
+            try:
+                status=conn.execute('SELECT status FROM runs WHERE id=?',(rid,)).fetchone()[0]
+            finally:
+                conn.close()
+            print(json.dumps({"run_id":rid,"status":status}))
+            if status!='completed':
+                parser.exit(1,"Reconciliation coverage is incomplete. Check local run history; no new approvals.\n")
         except Exception:
             parser.exit(1,"Reconciliation did not complete. Check local run history and configuration.\n")
         if args.command=="daily" and os.getenv("GEMINI_DAILY_DIGEST")=="true":

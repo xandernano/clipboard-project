@@ -25,6 +25,7 @@ These commands use isolated fixtures. Keep private credentials out of the test e
 | [test_reconciliation_core.py](../../tests/test_reconciliation_core.py) | Discovery, normalization, matching conflicts and hard ownership/duplicate/absence policy |
 | [test_pipeline.py](../../tests/test_pipeline.py) | Run completeness, state, repeat safety |
 | [test_review_execution.py](../../tests/test_review_execution.py) | Immutable decisions, manual edits, stale/unknown outcomes, fake writer and protected ownership |
+| [test_remote_writer.py](../../tests/test_remote_writer.py) | Actual HTTP adapter on an invented endpoint: field mapping, acknowledgements, readback, safe stop, protected ownership and rerun |
 | [test_advice_rules.py](../../tests/test_advice_rules.py) | Restricted model payload, invalid outputs, caching, and explicit rule promotion |
 | [test_api_health.py](../../tests/test_api_health.py), [test_wire_contract.py](../../tests/test_wire_contract.py) | Local readiness, JSON schema and tested response contract |
 | [Frontend tests](../../frontend/src/test/) | Interface interactions, request and status handling |
@@ -38,4 +39,4 @@ Open the [Actions page](https://github.com/xandernano/clipboard-project/actions)
 
 ## Release checklist
 
-Check real source coverage and read-only census privately; review every proposed change using evidence. Confirm the remote mutation contract and explicit write authorization before a real review. Apply only valid approved changes, verify their actual CRM state and rerun to check repeat safety. Keep the demonstration and time honest. See [current QA results](LOCKED_SCOPE_QA.md) for what has been verified versus still required.
+Check real source coverage and read-only census privately; review every proposed change using evidence. Enable writes only for an explicitly authorized session. Start with one independently checked, simple correction and verify the actual CRM readback before continuing; stop on any uncertainty. Apply only valid approved changes, verify their actual CRM state and rerun to check repeat safety. Keep the demonstration and time honest. See [current QA results](LOCKED_SCOPE_QA.md) for what has been verified versus still required.

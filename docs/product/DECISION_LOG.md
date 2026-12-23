@@ -71,4 +71,7 @@ D27: Common read-only pipeline, daily configuration (not installed), targeted/ma
 | D34 | Rose and lemon accents, retain contrast-adjusted text and distinct warning/error states | Palette change only; no data-flow change |
 | D35 | Consolidate repeated handoff files and stale checkpoints into current readable guides | Earlier design and checkpoint records remain in Git history. Keep all requirement/flow IDs, work packages and important QA evidence; no feature deletion |
 
+| D36 | Verify acknowledgements by remote readback, require unique new account identity, and keep the exact historical revision visible | The upstream documentation omits mutation response shapes. Isolated HTTP tests prove the adapter behavior, not real mutation compatibility. |
+| D37 | Fingerprint plausible ambiguity evidence only; fail scheduled runs on incomplete coverage | Unrelated corrections must not reopen unchanged decisions, but material changes must still trigger review. |
+
 For current evidence and unresolved work, see the [QA record](../engineering/LOCKED_SCOPE_QA.md).
