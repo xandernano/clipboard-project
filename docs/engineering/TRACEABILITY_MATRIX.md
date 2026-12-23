@@ -6,11 +6,11 @@ Status: planned; no tests have been executed. Expand each row into concrete test
 |---|---|---|---|
 | R01–R03 | F02–F05 | M02–M05,M07 | Complete discovery fixture; pagination; normalization preserves raw source |
 | R04–R05 | F07–F09 | M08,M09 | Equivalent normalized values; rebrand and wrong-parent matches across all parents; missing vs contradictory evidence; near-tie alternatives; historical vs duplicate fixtures; deterministic versioned ranking |
-| R06,R10 | F10–F11 | M10–M12 | Stable revision fingerprint; unchanged decision suppression; separate evidence/confidence dimensions and hard execution eligibility |
-| R07,R08 | F12,F14–F16 | M12,M13,M19 | No write without approval; stale proposal blocked |
-| R09,R11 | F17–F18 | M10,M13 | Protected predecessor/successor preservation; both/one-false predicate cases, unavailable billing block, stale billing revalidation; simulated partial write and timeout recovery |
+| R06,R10 | F10–F11 | M10–M12 | Stable semantic fingerprint independent of run time; unchanged pending/decided suppression; separate evidence/confidence dimensions and hard execution eligibility |
+| R07,R08 | F12,F14–F16 | M12,M13,M19 | Persist immutable exact-revision approval before any write; rejection no write; stale preconditions blocked; approval separate from verified result |
+| R09,R11 | F17–F18 | M10,M13 | Protected predecessor/successor preservation; both/one-false predicate cases, unavailable billing block, stale billing revalidation; simulated partial/unknown create outcome, remote check and checkpoint recovery; overlapping execution guard; only still-valid approved remainder resumes |
 | R12,R15 | F06,F21,F22 | M16,M17,M20 | Failed source blocks absence actions; recurring run config; metric correctness |
-| R13,R16 | F19,F20 | M07,M18 | Readback and observed event provenance |
+| R13,R16 | F19,F20 | M07,M18 | Remote verification against intended result; before/after, attempts, partial/unknown and observed event provenance |
 | R14 | F24 | M19 | OpenAPI contract and synthetic integration tests |
 | R17,R18 | F13,F23 | M14,M15 | Gemini secondary/conflict analysis and reviewer recommendations visible; no authority over classification, approval, writes or rule promotion; deterministic calibration evaluated and explicitly promoted |
 | R19,R20 | F01,F25 | All | Reproducible local setup, runbook, secret scan and no private data |

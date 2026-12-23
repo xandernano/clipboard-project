@@ -10,13 +10,13 @@ Draft, pending detailed discovery and source contract verification.
 | R04 | Resolve identities across all CRM parents using deterministic weighted multi-signal scoring, conflicts, candidate alternatives and historical-account distinctions | Core |
 | R05 | Classify unchanged, field correction, direct re-parent, missing, duplicate, absent/uncertain, protected ownership transition and ambiguous records under deterministic policy | Core |
 | R06 | Generate specific evidence-backed proposed operations with separate identity, ownership and change evidence/confidence; policy eligibility is a hard gate | Core |
-| R07 | Show evidence and accept explicit human review decisions | Core |
+| R07 | Show exact immutable revision/operation preview and persist explicit human authorization or rejection before execution | Core |
 | R08 | Revalidate authorization, data freshness and billing-preservation policy before writes | Core |
 | R09 | Preserve historical accounts during financially protected transitions | Core |
-| R10 | Persist decisions; suppress identical decided proposals | Core |
-| R11 | Make repeated execution and partial recovery safe | Core |
+| R10 | Persist immutable revision decisions; suppress unchanged decided proposals using stable semantic fingerprints | Core |
+| R11 | Make repeated execution and partial recovery safe with durable checkpoints, remote IDs, freshness/authority checks and simple concurrency controls | Core |
 | R12 | Supply a daily schedule; fail safely on incomplete sources | Core |
-| R13 | Verify applied changes and log their before/after states | Core |
+| R13 | Verify each applied operation by remote readback; retain revision, evidence, decision, attempts, operation and before/after states | Core |
 | R14 | Expose typed, validated REST contracts for independent frontend | Core |
 | R15 | Offer filtering, run health, searchable audit history and metrics | Enhancement |
 | R16 | Show observed facility and ownership timeline | Enhancement |
@@ -45,6 +45,12 @@ Tier assignments for newly confirmed functionality are proposed; exact release s
 - R05/R09: distinguish protected predecessor/successor from duplicate; recommend a legitimate survivor using evidence and history. Absence alone cannot prove closure/retirement.
 - R08/R09: deterministically enforce both financial-protection predicates, validate required billing inputs, block unknown data and recheck before any ownership mutation. Preserve historical account except its required successor relationship.
 - R17/R18: AI can flag inconsistencies and offer alternative analysis, investigation questions, recommendations, run insights and learning support. Test that generated content cannot set authoritative classification, eligibility, approval, mutate CRM, alter rules or promote versions. No confidential, sensitive or personal payload to unpaid service.
+
+## Round 5 acceptance constraints
+- R07/R08: clicking approve on a displayed eligible revision records authorization before execution; no redundant individual confirmation; rejection causes no CRM write. Exact selected bulk revisions receive explicit human authorization; each receives its own guard and truthful outcome.
+- R08/R11: stale/blocked execution and unknown create outcomes must stop without blind retry. Resume only unfinished operations covered by the immutable decision and still-valid preconditions; separate new work requires fresh approval.
+- R10: unchanged material evidence and proposed operations produce the same decision fingerprint regardless of run time; re-running must not duplicate pending or decided records. Changed material evidence or operation creates a distinct revision, not a revived decision.
+- R11/R13: durable operation IDs, recorded remote IDs and lifecycle checkpoints, simple database concurrency protection for overlapping affected accounts, remote readback and audit. An approval or successful transport status alone is not verified application.
 
 ## Scope and integration acceptance constraints
 - R27 is a ceiling: subsequent design decisions must refine, not expand, agreed capabilities. New scope requires explicit approval and recorded trade-off.

@@ -17,12 +17,12 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F11 Proposal persistence | Operation + evidence → stable fingerprint, deduplicate decided records | R06,R10 |
 | F12 Queue | Query/filter proposals → evidence and decision eligibility | R07,R15 |
 | F13 AI advisory | Permitted evidence → optional secondary analysis, conflict/alternative reasoning, reviewer suggestions, explanations and digest, never authority | R17 |
-| F14 Human decision | Approve or reject current revision → durable decision | R07,R10 |
-| F15 Freshness check | Approved operation → retrieve live record, verify policy and preconditions | R08 |
-| F16 Execute | Authorized validated operation → guarded API mutation and recorded result | R08,R11 |
+| F14 Human decision | Approve exact displayed revision → persist decision then initiate guarded execution; reject → durable decision and no write | R07,R10 |
+| F15 Freshness check | Immutable authorized revision → re-read affected records and billing, validate freshness/policy or block | R08 |
+| F16 Execute | Validated operation under account/proposal concurrency guard → persist checkpoint → perform allowed API write → record remote ID/result → verify | R08,R11 |
 | F17 Multi-step transition | Create successor → persist ID → link protected predecessor → verify | R09,R11 |
-| F18 Recover | Interrupted/unknown execution → inspect remote outcome then safely resume or escalate | R11,R13 |
-| F19 Verify/audit | Remote reread → before/after record and outcome | R13 |
+| F18 Recover | Interrupted/unknown execution → inspect remote outcome, use checkpoints, resume only still-valid authorized remaining steps or escalate | R11,R13 |
+| F19 Verify/audit | Remote reread and compare with intended operation → verified applied/partial/failed/unknown outcome and audit | R13 |
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
 | F21 Analytics | Run, proposal, decision and execution records → metrics and run comparison | R15 |
 | F22 Run orchestration | Daily/manual/targeted trigger → scope-specific read-only pipeline (no autonomous approval) | R12,R22 |
