@@ -9,7 +9,7 @@ from uuid import uuid4
 from .database import connect_database,initialize_database
 from .crm_reader import CrmReader,ASSESSMENT_MAPPING,AccountObservation
 from .scraper import scrape,Location
-from .matching import MatchRules,resolve,street,norm,plausible_candidate
+from .matching import MatchRules,resolve,street,norm,zip5,plausible_candidate
 from .policy import facility_plan,duplicate_plan,absence_plan,Plan
 
 
@@ -56,11 +56,18 @@ def upsert_facility(conn,operator_id,loc):
 
 
 def candidate_details(ranked,loc):
-    return [{'account_id':c.account.id,'rank':n,'identity_score':c.score,'signals':[
-        {'field':k,'source_value':getattr(loc,{'name_similarity':'name','street_exact':'address','city_exact':'city','state_exact':'state','postal_exact':'postal_code'}[k],None),'account_value':getattr(c.account,{'name_similarity':'name','street_exact':'address','city_exact':'city','state_exact':'state','postal_exact':'postal_code'}[k],None),'normalized_source':None,'normalized_account':None,
-         'state':'agree' if v is True else 'conflict' if v is False else 'partial','score':float(v),'reason':k.replace('_',' ')}
-        for k,v in c.signals.items()],'conflicts':list(c.conflicts),'relation':'candidate'}
-        for n,c in enumerate(ranked[:8],1)]
+    mapping={'name_similarity':('name',norm),'street_exact':('address',street),
+             'city_exact':('city',norm),'state_exact':('state',norm),'postal_exact':('postal_code',zip5)}
+    def signal(c,k,v):
+        field,normalize=mapping[k]
+        a,b=getattr(loc,field,None),getattr(c.account,field,None)
+        known=bool(a and b); x,y=normalize(a),normalize(b)
+        state='unknown' if not known else 'agree' if x==y else 'conflict' if isinstance(v,bool) and not v else 'partial'
+        return {'field':k,'source_value':a,'account_value':b,'normalized_source':x if a else None,'normalized_account':y if b else None,
+                'state':state,'score':float(v) if known else None,'reason':k.replace('_',' ')+' ('+state+')'}
+    return [{'account_id':c.account.id,'rank':n,'identity_score':c.score,
+             'signals':[signal(c,k,v) for k,v in c.signals.items()],'conflicts':list(c.conflicts),'relation':'candidate'}
+            for n,c in enumerate(ranked[:8],1)]
 
 
 def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
@@ -86,7 +93,9 @@ def persist_proposal(conn,run,op,rule,fid,plan,loc,accounts,ranked,confidence):
         evidence.append({'id':'crm-'+a.id,'source_kind':'crm','observed_at':ts,'label':'CRM account','reference':a.id,'details':canonical_account(a)})
     evidence.append({'id':'policy','source_kind':'rule','observed_at':ts,'label':'Ownership policy','reference':rule,'details':{'reason':plan.reason}})
     data={'source_record':fields(loc) if loc else None,'evidence':evidence,'candidates':candidate_details(ranked,loc),'accounts':[canonical_account(a) for a in {a.id:a for a in [*accounts,*(c.account for c in ranked[:8])]}.values()]}
-    conf={'identity':confidence,'ownership':None,'change':None,'explanation':plan.reason}
+    direct=plan.classification in ('correction','reparent','protected_transition','create') and bool(loc) and plan.eligibility=='eligible'
+    conf={'identity':confidence,'ownership':1.0 if direct else None,'change':1.0 if plan.operations and plan.eligibility=='eligible' and plan.classification!='absence' else None,
+          'explanation':plan.reason+' Ownership/change indicators describe directly observed evidence, not statistical probabilities; absence alone is uncertain.'}
     conn.execute('INSERT INTO proposal_revisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         (rid,pid,prior['id'] if prior else None,run,rule,rev,fingerprint,plan.classification,plan.eligibility,js(conf),js(data),js(plan.operations),js(expected),plan.reason,ts))
     audit(conn,'proposal_created',op,run,{'classification':plan.classification},rid)

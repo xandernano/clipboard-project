@@ -76,12 +76,17 @@ def timeline(conn,fid):
     events=[]
     for r in conn.execute('SELECT * FROM source_snapshots WHERE facility_id=?',(fid,)):
         events.append(dict(id=r['id'],kind='source_snapshot',observed_at=r['observed_at'],effective_at=None,summary='Website location observed',reference_id=r['id']))
+    for r in conn.execute('SELECT DISTINCT s.id,s.account_id,s.observed_at FROM account_links l JOIN crm_snapshots s ON s.id=l.crm_snapshot_id WHERE l.facility_id=?',(fid,)):
+        events.append(dict(id=r['id'],kind='crm_snapshot',observed_at=r['observed_at'],effective_at=None,summary='CRM account observed: '+r['account_id'],reference_id=r['id']))
     for r in conn.execute('SELECT * FROM ownership_observations WHERE facility_id=?',(fid,)):
         events.append(dict(id=r['id'],kind='ownership_observation',observed_at=r['observed_at'],effective_at=r['effective_at'],summary='Ownership observation: '+str(loads(r['evidence_json'])),reference_id=r['id']))
     for r in conn.execute(REVISION_SELECT+' WHERE p.facility_id=?',(fid,)):
         events.append(dict(id=r['id'],kind='proposal_revision',observed_at=r['created_at'],effective_at=None,summary=r['rationale'],reference_id=r['id']))
         dec=conn.execute('SELECT * FROM decisions WHERE revision_id=?',(r['id'],)).fetchone()
-        if dec:events.append(dict(id=dec['id'],kind='decision',observed_at=dec['decided_at'],effective_at=None,summary=dec['decision'],reference_id=dec['id']))
+        if dec:
+            events.append(dict(id=dec['id'],kind='decision',observed_at=dec['decided_at'],effective_at=None,summary=dec['decision'],reference_id=dec['id']))
+            for attempt in conn.execute('SELECT * FROM execution_attempts WHERE decision_id=?',(dec['id'],)):
+                events.append(dict(id=attempt['id'],kind='execution',observed_at=attempt['finished_at'] or attempt['started_at'],effective_at=None,summary='Execution status: '+attempt['status'],reference_id=dec['id']))
     return sorted(events,key=lambda e:e['observed_at'],reverse=True)
 def audit_view(r):
     d=dict(r);d['revision_id']=d.pop('proposal_revision_id');d['detail']=loads(d.pop('detail_json'));return d

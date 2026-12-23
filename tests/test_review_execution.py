@@ -7,7 +7,7 @@ from backend.clipboard_reconcile.database import connect_database
 from backend.clipboard_reconcile.scraper import Location,SourceCensus
 from backend.clipboard_reconcile.crm_reader import parse_account,AccountMapping
 from backend.clipboard_reconcile.reconciliation import run_reconciliation
-from backend.clipboard_reconcile.queries import list_proposals
+from backend.clipboard_reconcile.queries import list_proposals, timeline
 from backend.clipboard_reconcile.review import decide,ReviewError,revise
 from backend.clipboard_reconcile.execution import execute,ExecutionError
 
@@ -54,6 +54,11 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(w.records['a'].successor_id,'new')
         self.assertEqual(w.records['new'].parent_id,'p')
         self.assertEqual(len(w.calls),2)
+        history=timeline(c,list_proposals(c)[0]['facility_id'])
+        self.assertIn('crm_snapshot',{e['kind'] for e in history})
+        self.assertIn('execution',{e['kind'] for e in history})
+        self.accounts=list(w.records.values());self.pipeline()
+        self.assertFalse(any(p['decision_state']=='pending' for p in list_proposals(c)))
         with self.assertRaises(ExecutionError):execute(c,d['id'],w)
         c.close()
     def test_review_edit_requires_fresh_revision_and_survives_repeat(self):
@@ -74,3 +79,24 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(execute(c,d['id'],w),'recovery_needed')
         self.assertEqual(c.execute('select count(*) from execution_locks').fetchone()[0],2)
         self.assertEqual(c.execute("select count(*) from execution_steps where status='verified'").fetchone()[0],1);c.close()
+
+    def test_approved_absence_remains_decided_after_readback(self):
+        absent=acct('absent','Unlisted Site',parent_id='p',address='99 Other Rd',city='Faraway',state='OH',postal_code='99999',status='Active',lifetime_revenue=0,outstanding_ar=0,note='Existing note')
+        self.accounts.append(absent);self.pipeline()
+        c=connect_database(self.s)
+        p=next(p for p in list_proposals(c) if p['classification']=='absence')
+        d=decide(c,p['revision_id'],'approve',write_available=True);w=FakeWriter(self.accounts)
+        self.assertEqual(execute(c,d['id'],w),'applied')
+        self.accounts=list(w.records.values());self.pipeline()
+        self.assertFalse(any(p['classification']=='absence' and p['decision_state']=='pending' for p in list_proposals(c)))
+        self.assertEqual(w.records['absent'].note.count('Not observed'),1)
+        c.close()
+
+    def test_targeted_run_does_not_create_global_absence(self):
+        self.accounts.append(acct('absent','Unlisted Site',parent_id='p',address='99 Other Rd',city='Faraway',state='OH',postal_code='99999',status='Active',lifetime_revenue=0,outstanding_ar=0))
+        c=connect_database(self.s);p=list_proposals(c)[0];op=p['operator_id']
+        rid=run_reconciliation(self.s,operator_id=op,facility_id=p['facility_id'],source_loader=lambda _:SourceCensus((self.loc,),2,1,()),account_loader=lambda:self.accounts)
+        row=c.execute('SELECT scope_kind,coverage_state FROM runs WHERE id=?',(rid,)).fetchone()
+        self.assertEqual(tuple(row),('facility','complete'))
+        self.assertFalse(any(x['classification']=='absence' for x in list_proposals(c)))
+        c.close()

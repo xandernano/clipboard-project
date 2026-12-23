@@ -51,6 +51,7 @@ export interface Proposal {
   classification: Exclude<Classification, 'unchanged'>; severity: Severity;
   /** Weighted signal score, 0 to 100. A ranking aid, not a probability. */
   score: number;
+  evidenceConfidence?: {identity:number|null; ownership:number|null; change:number|null};
   reason: string; explanation: string; observedAt: Instant;
   headlineChange: { label: string; before: string | null; after: string } | null;
   website: WebsiteRecord | null; accounts: CrmAccount[]; comparison: FieldComparison[];

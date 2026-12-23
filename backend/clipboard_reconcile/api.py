@@ -4,6 +4,9 @@ import os
 from typing import Literal,Any
 from fastapi import FastAPI,HTTPException,Query,Request,Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel,ConfigDict,Field
 from .database import connect_database,initialize_database
 from .settings import Settings
@@ -58,16 +61,22 @@ def create_app(settings:Settings|None=None)->FastAPI:
     app=FastAPI(title='Ownership Reconciliation',version='0.2.0',lifespan=lifespan)
     origins=['http://127.0.0.1:5173','http://localhost:5173']
     app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH'],allow_headers=['Content-Type'])
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request,exc):
+        return JSONResponse(status_code=exc.status_code,content=error('http_'+str(exc.status_code),exc.detail if isinstance(exc.detail,str) else 'Request rejected.'))
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request,exc):
+        return JSONResponse(status_code=422,content=error('validation_error','Invalid request fields or types.'))
     @app.middleware('http')
     async def local_mutations(request:Request,call_next):
         # No browser cross-origin mutation from arbitrary websites, no form POST bypass.
         if request.method in ('POST','PATCH','DELETE') and request.headers.get('origin') and request.headers['origin'] not in origins:
             from fastapi.responses import JSONResponse
-            return JSONResponse(status_code=403,content={'detail':'Origin not allowed.'})
+            return JSONResponse(status_code=403,content=error('origin_not_allowed','Origin not allowed.'))
         if request.method in ('POST','PATCH'):
             if request.headers.get('content-type','').split(';')[0]!='application/json':
                 from fastapi.responses import JSONResponse
-                return JSONResponse(status_code=415,content={'detail':'JSON required.'})
+                return JSONResponse(status_code=415,content=error('json_required','JSON required.'))
         return await call_next(request)
     def db():
         # FastAPI may enter, use and finalize a request dependency on different worker threads.
@@ -91,6 +100,7 @@ def create_app(settings:Settings|None=None)->FastAPI:
     def create_operator(body:OperatorConfig,c=Depends(db)):
         from urllib.parse import urlsplit
         url=body.config.get('source_url')
+        if set(body.config)!={'source_url'}:raise HTTPException(422,'Unsupported adapter configuration.')
         if not isinstance(url,str) or urlsplit(url).scheme!='https' or not urlsplit(url).hostname or urlsplit(url).username or urlsplit(url).query or urlsplit(url).fragment:raise HTTPException(422,'Valid HTTPS website source is required.')
         try:oid=seed(c,body.name,url)
         except ValueError as e:conflict(e)

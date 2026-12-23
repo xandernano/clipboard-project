@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 import re
+import math
 import unicodedata
 from .scraper import Location
 from .crm_reader import AccountObservation
@@ -26,9 +27,20 @@ class MatchRules:
     threshold: float = .79
     margin: float = .10
     name_threshold: float = .90
+    street_weight: float = .45
+    name_weight: float = .20
+    city_weight: float = .13
+    state_weight: float = .10
+    postal_weight: float = .12
     def __post_init__(self):
+        values=(self.threshold,self.margin,self.name_threshold,self.street_weight,self.name_weight,self.city_weight,self.state_weight,self.postal_weight)
+        if any(isinstance(x,bool) or not isinstance(x,(int,float)) or not math.isfinite(x) for x in values):
+            raise ValueError('Matching settings must be finite numeric values.')
         if not (0.5<=self.threshold<=1 and 0<=self.margin<=.5 and .5<=self.name_threshold<=1):
             raise ValueError('Invalid matching thresholds.')
+        weights=values[3:]
+        if any(x<0 or x>1 for x in weights) or not math.isclose(sum(weights),1.0,abs_tol=1e-8):
+            raise ValueError('Matching weights must be between zero and one and sum to one.')
 
 
 @dataclass(frozen=True)
@@ -54,7 +66,7 @@ def candidate(location, account, rules=MatchRules()):
     if account.postal_code and not postal: conflict.append('Postal code differs')
     physical=addr and city and state
     name_geo=name>=rules.name_threshold and city and state and (postal or a==b)
-    score=round(.45*addr+.20*name+.13*city+.10*state+.12*postal,4)
+    score=round(rules.street_weight*addr+rules.name_weight*name+rules.city_weight*city+rules.state_weight*state+rules.postal_weight*postal,4)
     if physical: score=max(score,.88)
     elif name_geo: score=max(score,.79)
     return Candidate(account,score,{'name_similarity':round(name,4),'street_exact':addr,'city_exact':city,'state_exact':state,'postal_exact':postal},tuple(conflict),physical or name_geo)

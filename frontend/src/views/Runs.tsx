@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useClient, useRead } from '../data/hooks';
 import { CLASS, CLASS_ORDER, plural, RUN, stamp, time } from '../domain/labels';
-import type { Run } from '../domain/types';
+import type { Advisory, Run } from '../domain/types';
 import { Back, Blank, Icon3D, IconWell, Missing, Notice, PageHead, ToneMark } from '../ui/kit';
 import { ReadView } from '../ui/ReadView';
 
@@ -30,5 +30,12 @@ function Detail({ r, prev }: { r: Run; prev?: Run }) {
       <div className="two"><section className="glass card"><h2>Checks</h2><ul className="checks">{r.checks.map((c) => <li key={c.label}>{c.ok ? <CheckCircle size={22} weight="fill" className="g" aria-label="Passed" /> : <XCircle size={22} weight="fill" className="b" aria-label="Did not pass" />}<div><b>{c.label}</b><span className="small dim">{c.detail}</span></div></li>)}</ul></section>
         <section className="glass card"><h2>What it counted</h2><table className="mini"><thead><tr><th scope="col"><span className="sr">Measure</span></th><th scope="col">This run</th><th scope="col">Since {prev ? stamp(prev.startedAt) : 'previous'}</th></tr></thead><tbody>{([['Facilities on the website', r.facilitiesFound, prev?.facilitiesFound], ['CRM accounts', r.crmAccounts, prev?.crmAccounts], ['Facilities matched', r.matched, prev?.matched], ['Waiting for a decision', r.pendingAfter, prev?.pendingAfter]] as const).map(([k, v, b]) => <tr key={k}><th scope="row">{k}</th><td><b>{v ?? <Missing />}</b></td><td className="dim">{delta(v, b)}</td></tr>)}</tbody></table></section></div>
       {r.errors.length > 0 && <section className="glass card"><h2>{plural(r.errors.length, 'error')}</h2><ul className="checks">{r.errors.map((e) => <li key={e.code}><Icon3D name="plug" size={48} /><div><b>{e.message}</b><span className="id faint">{e.code}, {e.reference}</span></div></li>)}</ul></section>}
+      <RunDigest r={r}/>
       {r.proposals && <section className="glass card"><h2>{plural(total(r) ?? 0, 'difference')} found</h2><ul className="kinds">{CLASS_ORDER.filter((c) => r.proposals![c]).map((c) => <li key={c}><Icon3D name={CLASS[c].icon} size={60} /><b>{r.proposals![c]}</b><span>{r.proposals![c] === 1 ? CLASS[c].label : CLASS[c].plural}</span></li>)}</ul></section>}</>}</>;
+}
+
+function RunDigest({r}:{r:Run}){
+  const client=useClient(),[result,setResult]=useState<Advisory|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  if(!client.requestRunAdvice||r.state==='running')return null;
+  return <section className="glass card"><h2>Run insights</h2><p className="dim">Optional analysis of the recorded counts and coverage. It cannot alter proposals or CRM records.</p><button className="btn plain" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{setResult(await client.requestRunAdvice!(r.id))}catch(e){setError(String(e))}finally{setBusy(false)}}}>{busy?'Requesting insights…':'Request run insights'}</button>{result&&<p role="status">{result.summary??'Insights unavailable. Recorded checks remain available.'}</p>}{error&&<p role="alert">{error}</p>}</section>;
 }

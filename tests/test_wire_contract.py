@@ -28,5 +28,18 @@ class WireContractTests(unittest.TestCase):
                 check('/facilities/'+f['id'],'FacilityDetail');check('/facilities/'+f['id']+'/timeline','TimelineEventPage')
                 p=check('/proposals','ProposalPage')['data'][0]
                 check('/proposals/'+p['id'],'ProposalDetail');check('/audit','AuditEventPage');check('/analytics','Analytics');check('/rules','RuleVersionPage')
-                self.assertEqual(client.post('/api/v1/decisions',json={'revision_id':p['revision_id'],'decision':'approve'}).status_code,409)
+                rejected=client.post('/api/v1/decisions',json={'revision_id':p['revision_id'],'decision':'approve'})
+                self.assertEqual(rejected.status_code,409)
+                Draft202012Validator({'$ref':'#/components/schemas/Error','components':schema['components']}).validate(rejected.json())
                 self.assertEqual(check('/proposals/'+p['id'],'ProposalDetail')['decision_state'],'pending')
+                bulk=client.post('/api/v1/decisions/bulk-approve',json={'revision_ids':[p['revision_id'],'not-found']}).json()
+                self.assertEqual(len(bulk['results']),2)
+                self.assertTrue(all(x['decision'] is None for x in bulk['results']))
+                self.assertEqual(client.post('/api/v1/operators',json={'name':'Other','adapter_key':'community_directory','config':{'source_url':'https://example.test','secret':'invalid'},'enabled':True}).status_code,422)
+                o=client.get('/api/v1/operators').json()['data'][0]
+                self.assertEqual(client.patch('/api/v1/operators/'+o['id'],json={'expected_version':-1,'config':{'source_url':'https://example.test'}}).status_code,409)
+                self.assertEqual(client.post('/api/v1/ai/analyses',json={'revision_id':p['revision_id']}).json()['status'],'unavailable')
+                self.assertEqual(client.post('/api/v1/proposals/'+p['id']+'/revisions',json={'expected_revision_id':p['revision_id'],'field_edits':[{'field':'lifetime_revenue','value':0}],'rationale':'invalid','evidence_ids':[]}).status_code,409)
+                self.assertEqual(client.post('/api/v1/decisions',json={'revision_id':p['revision_id'],'decision':'reject'}).status_code,201)
+                self.assertEqual(check('/proposals/'+p['id'],'ProposalDetail')['decision_state'],'rejected')
+

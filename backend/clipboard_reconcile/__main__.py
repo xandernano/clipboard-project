@@ -1,6 +1,7 @@
 """Small local command line for the foundation package."""
 import argparse
 import json
+import os
 
 from .database import initialize_database
 from .settings import Settings, ConfigurationError
@@ -9,7 +10,7 @@ from .crm_reader import CrmReader, CrmReadError, ASSESSMENT_MAPPING
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ownership reconciliation local foundation")
-    parser.add_argument("command", choices=["init-db", "config-status", "crm-ping", "crm-census", "run", "daily"])
+    parser.add_argument("command", choices=["init-db", "config-status", "crm-ping", "crm-census", "gemini-ping", "run", "daily"])
     args = parser.parse_args()
     settings = Settings.from_env()
     if args.command == "init-db":
@@ -22,6 +23,12 @@ def main() -> None:
                 print(json.dumps(result))
         except (CrmReadError, ConfigurationError) as exc:
             parser.exit(1, f"{exc}\n")
+    elif args.command == "gemini-ping":
+        from .advice import ping
+        result=ping(settings)
+        print(json.dumps(result))
+        if not result["gemini_reachable"]:
+            raise SystemExit(1)
     elif args.command in {"run","daily"}:
         from .reconciliation import run_reconciliation
         try:
@@ -29,6 +36,16 @@ def main() -> None:
             print(json.dumps({"run_id":rid}))
         except Exception:
             parser.exit(1,"Reconciliation did not complete. Check local run history and configuration.\n")
+        if args.command=="daily" and os.getenv("GEMINI_DAILY_DIGEST")=="true":
+            from .advice import analyze
+            from .database import connect_database
+            conn=connect_database(settings)
+            try:
+                result=analyze(conn,settings,run_id=rid)
+                print(json.dumps({"digest_status":result["status"]}))
+            except Exception:
+                print(json.dumps({"digest_status":"unavailable"}))
+            finally:conn.close()
     else:
         # Configuration readiness is not a connectivity check.
         print(json.dumps({"crm_configured": settings.crm_configured,

@@ -39,4 +39,7 @@ The run command reads the website and CRM and writes only local SQLite state. CR
 See docs/learning and docs/engineering for design decisions, SOPs, code walkthroughs, acceptance checks and the QA checkpoint. The Gemini integration is optional; only configure a free-tier key/model privately. It provides evidence findings and recommendations, not decisions. Rule changes require a benchmark and explicit promotion.
 
 ## Scope and status
-The source census, CRM reader, local pipeline and read-only frontend were validated using actual observations in private local state. The CRM mutation implementation is tested using an isolated adapter only; no live approval or write occurred. Provider and complete browser integration checks remain subject to verification. The assessment requires a separate authorized review session and CRM correction after validation.
+The source census, CRM reader, local pipeline and read-only frontend were validated using actual observations in private local state. The CRM mutation implementation is tested using an isolated adapter only; no live approval or write occurred. Previous browser-to-service QA passed; see the latest acceptance audit for provider and remaining workflow verification. The assessment requires a separate authorized review session and CRM correction after validation.
+
+## Gemini setup and current QA
+Follow [Gemini connection and secrets SOP](docs/learning/GEMINI_CONNECTION_SOP.md) for a private masked key prompt and independent generation ping. Do not enable paid billing. See the [current locked-scope acceptance audit](docs/engineering/LOCKED_SCOPE_QA.md) and [documentation index](docs/README.md) for verified and remaining work.

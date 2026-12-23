@@ -6,7 +6,7 @@ from .crm_reader import parse_account,AccountMapping
 from .reconciliation import now,uid,js,loads,audit
 
 def view(r):
-    return {'id':r['id'],'version':r['version'],'status':r['status'],'config':loads(r['config_json']),
+    return {'id':r['id'],'version':r['version'],'status':r['status'],'config':asdict(MatchRules(**loads(r['config_json']))),
             'evaluation':loads(r['evaluation_json']) if r['evaluation_json'] else None,'created_at':r['created_at'],'promoted_at':r['promoted_at']}
 def draft(c,base,config,rationale):
     if not rationale.strip():raise ValueError('Rationale required.')
@@ -25,7 +25,10 @@ def evaluate(c,rid):
     cases=[({'name':'Example Manor','address':'12 Oak Street','city':'Example','state':'OH','postal_code':'12345'},True),
            ({'name':'Old Name','address':'12 Oak St','city':'Example','state':'OH','postal_code':'12345'},True),
            ({'name':'Example Manor','address':'99 Oak St','city':'Different','state':'OH','postal_code':'12345'},False),
-           ({'name':'Example Manor','address':'12 Oak St','city':'Example','state':'MI','postal_code':'12345'},False)]
+           ({'name':'Example Manor','address':'12 Oak St','city':'Example','state':'MI','postal_code':'12345'},False),
+           ({'name':'Example Manor','address':'12 Oak St','city':'Example','state':'OH','postal_code':'12345','parent_id':'wrong-parent'},True),
+           ({'name':'Old Name','address':None,'city':'Example','state':'OH','postal_code':'12345'},False),
+           ({'name':'Other Manor','address':'99 Pine St','city':'Example','state':'OH','postal_code':'12345'},False)]
     def metrics(rule):
         tp=fp=fn=0
         for raw,truth in cases:

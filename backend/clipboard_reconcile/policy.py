@@ -67,7 +67,12 @@ def duplicate_plan(loser,survivor):
         {'status':'Inactive','duplicate_id':survivor.id,'note':(loser.note+'\n' if loser.note else '')+'Duplicate facility account; retained for audit.'}},),'Same physical facility; preserve survivor and mark losing copy inactive.')
 
 
+ABSENCE_NOTE='Not observed on complete operator website census; ownership or closure not independently confirmed.'
+
 def absence_plan(account,complete):
     if not complete or account.successor_id or account.duplicate_id or (account.status or '').casefold()=='inactive': return None
+    if (account.status or '').casefold()=='needs review' and ABSENCE_NOTE in (account.note or '').splitlines(): return None
+    note=account.note or ''
+    if ABSENCE_NOTE not in note.splitlines(): note=(note+'\n' if note else '')+ABSENCE_NOTE
     return Plan('absence','eligible',account.id,({'kind':'patch','account_id':account.id,'fields':
-        {'status':'Needs Review','note':(account.note+'\n' if account.note else '')+'Not observed on complete operator website census; ownership or closure not independently confirmed.'}},),'Website absence alone is not proof of closure or transfer.')
+        {'status':'Needs Review','note':note}},),'Website absence alone is not proof of closure or transfer.')

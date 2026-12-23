@@ -1,4 +1,4 @@
-import type { AuditEvent, Facility, Learning, Operator, Overview, Proposal, Read, Run } from '../domain/types';
+import type { Advisory, AuditEvent, Facility, Learning, Operator, Overview, Proposal, Read, Run } from '../domain/types';
 
 /* The only door between the views and any data. Views import this interface, never an implementation.
    Method names are prototype vocabulary, not proposed API routes. */
@@ -27,6 +27,7 @@ export interface ReconciliationClient {
   revise?(proposal: Proposal, alternative: string | null, edits: {field:string;value:unknown}[], rationale:string): Promise<void>;
   bulkApprove?(revisionIds:string[]): Promise<string>;
   requestAdvice?(proposal:Proposal):Promise<void>;
+  requestRunAdvice?(runId:string):Promise<Advisory>;
   draftRule?(base:string,config:Record<string,unknown>,rationale:string):Promise<void>;
   evaluateRule?(id:string):Promise<void>;
   promoteRule?(id:string,active:string,evaluation:string,rationale:string):Promise<void>;
