@@ -1,0 +1,15 @@
+# Gemini advisory intelligence and controlled learning — confirmed
+
+Scope: existing M14/M15, R17/R18/R26, F13/F23/F29. One provider only: Gemini Developer API free tier. No paid billing, alternative API, local model, vector database, RAG or fine-tuning.
+
+## Nontechnical SOP
+Open a proposal; inspect deterministic evidence first. Request an advisory analysis if available. Compare explanations, contradictions, alternative candidates, risk flags, suggested reviewer action and investigation questions with actual evidence. Disagreement means review; AI never selects or approves on the reviewer's behalf. On unavailable, blocked, invalid or rate-limited analysis, continue using deterministic explanations. Daily digest summarizes permitted run patterns; do not infer unavailable details.
+
+## Technical contract (conceptual)
+Prepare and validate minimal permitted non-sensitive, non-confidential, non-personal input or synthetic fixture. Never submit private CRM records, credential values, financial data or confidential assessment information to unpaid API. Use a configured currently eligible free-tier model, local backend API key, bounded timeout/request limits and versioned prompt. Verify official docs at implementation; no paid billing is authorized. Request typed structured output: evidence-linked findings, contradictions, alternative comparisons, recommendation (approve/reject/investigate/consider alternative as advisory only), rationale, uncertainty and questions. Validate schema, allowed recommendation values and references to evidence supplied. Unsupported claims are unverified and never used as authoritative evidence. Reject invalid output. Cache valid responses for matching evidence fingerprint/prompt/model version; store safe trace metadata and permitted output, not prohibited payload. No write credentials or execution tool exposed to model. Missing key, denied data, timeout, unavailable quota or invalid response returns deterministic non-model evidence explanation and status. No local model fallback.
+
+## Controlled learning
+Persist reviewer outcomes and revisions as feedback; distinguish human decisions from validated reference labels. Review patterns offline via deterministic metrics and permitted Gemini analysis; candidate threshold/weight version is a draft, not an automated policy. Evaluate against versioned labeled fixtures and regression scenarios; compare candidate vs active metrics and cases, record results and explicit human approval/rejection of promotion. Hard policy/authorization gates cannot be edited. Preserve previous versions.
+
+## Planned tests
+Use a fake provider for deterministic schema/evidence validation, cache/version behavior, missing key, unsafe payload, malformed response, timeout and quota failures. Run one real permitted synthetic Gemini free-tier request when an authorized key is configured; verify actual output and report honestly. Check no matching or mutation depends on provider. Test feedback/label distinction, regression results and human promotion. Actual file paths, line references, commands and code examples will be added after implementation.

@@ -4,7 +4,7 @@ Scope: existing R07,R08,R10,R11,R13,R23; F11,F14–F19,F27; M11–M13 and M18. N
 
 ## Nontechnical SOP
 1. Open a pending proposal revision; inspect source and CRM evidence, exact before/after operations, candidate conflicts and eligibility. For individual approval, the explicit Approve action on this preview is the authorization; no redundant second confirmation. For bulk, select eligible revisions and explicitly approve the exact previewed selection.
-2. Reject unsupported changes or revise when another candidate/field value is justified. Rejection records a decision without modifying the CRM. Revised proposals require fresh review.
+2. Reject unsupported changes or select a different candidate/manually enter a permitted proposed field value when justified. Capture supporting rationale, validate on backend, preserve originals and preview the new revision. Rejection records a decision without modifying the CRM. Revised proposals require fresh review.
 3. After approval, monitor decision and execution separately. Revalidating/executing/verifying is not proof of application.
 4. On stale/blocked, examine updated evidence; do not re-use an approval for a different revision. If material evidence changes, a new validated revision requires fresh approval.
 5. On partial, failed or unknown outcome, inspect recorded steps and remote readback evidence. Never blindly repeat account creation or authorize unrelated work. Escalate an uncertain remote outcome rather than guessing.

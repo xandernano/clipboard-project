@@ -12,13 +12,13 @@ Status: planned; no tests have been executed. Expand each row into concrete test
 | R12,R15 | F06,F21,F22 | M16,M17,M20 | Failed source blocks absence actions; recurring run config; metric correctness |
 | R13,R16 | F19,F20 | M07,M18 | Remote verification against intended result; before/after, attempts, partial/unknown and observed event provenance |
 | R14 | F24 | M19 | OpenAPI contract and synthetic integration tests |
-| R17,R18 | F13,F23 | M14,M15 | Gemini secondary/conflict analysis and reviewer recommendations visible; no authority over classification, approval, writes or rule promotion; deterministic calibration evaluated and explicitly promoted |
+| R17,R18 | F13,F23 | M14,M15 | Gemini free-tier structured output/evidence references validated; cache/version trace, synthetic integration, blocked data/missing key/quota/malformed response fallback; no authority; test labels vs feedback and human rule promotion|
 | R19,R20 | F01,F25 | All | Reproducible local setup, runbook, secret scan and no private data |
 
 | R21 | F26 | M01,M03,M19 | Supported adapter config is validated; no credentials in UI or public records |
 | R22 | F22,F30 | M03,M04,M16,M20 | Targeted run cannot generate full-scope absence proposals |
 | R23 | F27 | M11,M12,M13,M19 | Explicit selection/preview; mixed stale and eligible revisions handled independently |
-| R24 | F28 | M08,M10,M11,M12,M19 | Alternative candidate/edit produces validated fresh revision, not authorization |
+| R24 | F28 | M08,M10,M11,M12,M19 | Manual allowed field input or alternative candidate validated with rationale; new immutable revision, no inherited approval; disallowed fields and references blocked |
 | R25 | F31,F20 | M06,M07,M18,M19 | Observed timeline includes revisions and decisions, no fabricated date |
 | R26 | F29,F23 | M01,M10,M15,M19 | Invalid weights/thresholds rejected; versioned matching fixture evaluation before promotion; safety gates immutable |
 | R27 | All | All | Staged release acceptance and deferred capability labels |

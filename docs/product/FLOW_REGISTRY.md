@@ -16,7 +16,7 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F10 Policy | Resolved identity, historical relationships, discrepancy evidence and validated billing predicates → permissible grouped operation or blocked/ambiguous outcome | R08,R09 |
 | F11 Proposal persistence | Operation + evidence → stable fingerprint, deduplicate decided records | R06,R10 |
 | F12 Queue | Query/filter proposals → evidence and decision eligibility | R07,R15 |
-| F13 AI advisory | Permitted evidence → optional secondary analysis, conflict/alternative reasoning, reviewer suggestions, explanations and digest, never authority | R17 |
+| F13 AI advisory | Permitted evidence + prompt/model version → Gemini free-tier structured secondary/conflict/alternative analysis, reviewer suggestions, explanatory digest; validate references, cache valid result or non-AI fallback; never authority | R17 |
 | F14 Human decision | Approve exact displayed revision → persist decision then initiate guarded execution; reject → durable decision and no write | R07,R10 |
 | F15 Freshness check | Immutable authorized revision → re-read affected records and billing, validate freshness/policy or block | R08 |
 | F16 Execute | Validated operation under account/proposal concurrency guard → persist checkpoint → perform allowed API write → record remote ID/result → verify | R08,R11 |
@@ -26,12 +26,12 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
 | F21 Analytics | Run, proposal, decision and execution records → metrics and run comparison | R15 |
 | F22 Run orchestration | Daily/manual/targeted trigger → scope-specific read-only pipeline (no autonomous approval) | R12,R22 |
-| F23 Learning | Labeled outcomes → deterministic evaluation report and optional AI-assisted analysis → proposed version → explicit analyst promotion | R18 |
+| F23 Learning | Reviewer feedback separated from validated fixture labels → deterministic evaluation and optional Gemini-assisted patterns → proposed rule version and regression comparison → explicit analyst promotion | R18 |
 | F24 API | Frontend action → validate, authorize, dispatch and return truthful status | R14 |
 | F25 Ops | Installation, run, inspect, recover, test and explain | R19 |
 | F26 Operator management | Select supported adapter and validate config → operator profile/version or validation failure | R21,R20 |
 | F27 Selected bulk approval | Select exact eligible revisions → explicit preview → per-item decisions → independent revalidation and execution outcomes | R07,R08,R23 |
-| F28 Proposal revision | Select alternative candidate/edit eligible fields → re-evaluate evidence and policy → immutable revision → fresh review | R06,R10,R24 |
+| F28 Proposal revision | Select alternative candidate or manually enter permitted proposed values with evidence/rationale → schema and policy validation → immutable revision → fresh review | R06,R10,R24 |
 | F29 Rule configuration | Create draft → validate constraints → run benchmark → compare effects → explicitly promote version or retain prior version | R18,R26 |
 | F30 Scoped reconciliation | Select operator/facility scope → collect scoped data with scope provenance → classify only supported observations; no global absence inference | R12,R22 |
 | F31 Historical explorer | Select facility/time period → observed snapshots, revisions, decisions and verified events with timestamps and evidence | R16,R25 |

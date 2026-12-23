@@ -14,11 +14,11 @@ Proposed logical Python modules in one deployable app; names are not frozen file
 | M08 Entity resolution | Cross-parent facility candidates, versioned deterministic weighted signals, unknown/conflict flags, ranked alternatives and historical account context | F07,F08 |
 | M09 Change detection | Compare canonical source, CRM and history | F09 |
 | M10 Policy | Deterministic classification and policy precedence; ownership and billing gates; compatible operation groups | F10,F15 |
-| M11 Proposals | Operation groups, alternative candidate revisions, fingerprint | F11,F28 |
+| M11 Proposals | Operation groups, validated alternative candidate/manual field revisions, fingerprint | F11,F28 |
 | M12 Decisions | Immutable revision authorization, decision fingerprint suppression, individual/selected-bulk decisions | F14,F27 |
 | M13 Execution | Guarded writes, freshness and concurrency checks, durable checkpoints, remote readback and authorized recovery | F15–F19 |
-| M14 AI | Gemini free-tier adapter, permitted evidence secondary/conflict analysis, reviewer suggestions, digest and learning assistance, deterministic fallback | F13 |
-| M15 Learning | Labeled outcomes, rule drafts, benchmark evaluation and explicit version promotion | F23,F29 |
+| M14 AI | Gemini free-tier only: bounded request, structured evidence-grounded secondary/conflict analysis, recommendations, digest, safe trace and non-model fallback | F13 |
+| M15 Learning | Reviewer feedback vs validated labels, rule drafts, benchmark/regression comparison and explicit version promotion | F23,F29 |
 | M16 Run health | Coverage gates and anomalies | F06 |
 | M17 Analytics | SQL reporting and trends | F21 |
 | M18 Audit | Immutable event history and verification | F19,F20,F31 |
