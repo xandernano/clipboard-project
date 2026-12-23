@@ -13,3 +13,6 @@ Read the authoritative specifications first. Do not fabricate results or infer u
 
 ## Commit conventions
 Use small meaningful commits: docs, feat, test, fix, refactor, chore. Include linked IDs and test evidence in PRs and work-package records. Keep plans in proposed state until confirmed. All source code should be explainable to the owner.
+
+## Documentation gate
+All work packages must follow [DOCUMENTATION_STANDARD](../DOCUMENTATION_STANDARD.md): neutral role-based language, nontechnical operating steps, technical code explanation, actual code references, safe modification instructions and reproducible checks. Never use an individual's name in project material.
