@@ -15,3 +15,7 @@
 
 ## Outstanding decisions
 See INTENT_REGISTRY. The next discovery round concerns operator registration, run triggers, review authorization, revisions, history, and workspace scope.
+
+## 2026-12-22 — Documentation and coordination
+- D09 Accepted: All documentation is role-neutral, SOP-oriented, and includes nontechnical procedures as well as technical implementation/line-level change guidance when code exists. See the documentation standard.
+- D10 Accepted as coordination boundary: A mock-backed frontend design may proceed before API integration; production interfaces and unresolved functional behavior remain subject to discovery and contract verification.
