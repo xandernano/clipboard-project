@@ -20,7 +20,7 @@ This is an implementation status record, not a new feature plan. The original ei
 | R14 | OpenAPI, SQL, typed local request models, wire contract tests; structured safe error envelope | Verified tested routes; runtime OpenAPI auto-schema not identical to curated contract |
 | R15 | run health, filters, analytics, audit, run comparisons | Verified core calculations/reads; not every filter combination tested |
 | R16 | facility/ownership timeline with CRM/source snapshots, revisions, decisions and execution attempts | Verified local fixture and observed provenance |
-| R17 | Gemini-only safe abstract payload, live synthetic proposal/run results, caching, optional daily digest, structured validation and fallback | Verified provider connection and proposal/run analysis; learning-specific model evaluation assistance remains limited to run patterns, not a distinct evaluation analysis |
+| R17 | Gemini-only safe abstract payload, live synthetic proposal/run results, caching, optional daily digest, structured validation and fallback | Verified provider connection and proposal/run analysis; controlled-learning aggregate evaluation assistance also verified with synthetic metrics |
 | R18 | reviewed outcomes separate from labels, deterministic version evaluation and explicit promotion | Verified synthetic evaluation; no validated real labels |
 | R19 | README, documentation index, SOPs and QA/operating guides | Verified 46 prior referenced docs/config files fetched; this index and secret SOP update current status |
 | R20 | keys environment-only; no credentials in QA workflow; .gitignore; no private raw inputs in public QA evidence | Verified current paths reviewed; no claim of exhaustive historical binary scan |
@@ -34,9 +34,9 @@ This is an implementation status record, not a new feature plan. The original ei
 
 ## Latest evidence
 - Previous CI run 51237752532: all four jobs passed (backend, frontend, browser layout/accessibility, browser-to-service transport), before this audit's additions.
-- This audit: 41 Python tests passed locally, 43 TypeScript tests passed before final UI refinements, production build passed. Re-run CI after these changes. Expanded browser transport tests exercise local revision/rejection, rule evaluation/promotion and blocked approval; report CI result separately.
+- This audit: 42 Python tests and 43 TypeScript tests passed locally, production build passed. Re-run CI after these changes. Expanded browser transport job on run 51240272218 passed local revision/rejection, rule evaluation/promotion and blocked approval; latest commit reruns all jobs.
 - Private **offline replay** of previously authorized read-only observations: 35 locations, 121 accounts, 29 revisions after two runs; 9 field corrections, 4 direct reparent proposals, 7 duplicates, 3 new, 3 absences, 2 protected transitions, 1 ambiguous. Zero decisions and execution attempts. This does not certify correctness of each match or assess remote mutation behavior.
-- Real free-tier Gemini synthetic ping, proposal advice and run insights succeeded; repeated cached results reused IDs. 402/429/timeout/invalid response and blocked-input behavior are tested locally. No raw CRM data sent; no paid billing enabled.
+- Real free-tier Gemini synthetic ping, proposal advice, run insights and controlled-learning analysis succeeded; repeated cached results reused IDs. 402/429/timeout/invalid response and blocked-input behavior are tested locally. No raw CRM data sent; no paid billing enabled.
 
 ## Decisions and implementation deviations
 - Classify verified absence as Needs Review, do not assert closure from one website. If the same absence note and status already exist, no new operation.
@@ -48,3 +48,9 @@ This is an implementation status record, not a new feature plan. The original ei
 
 ## Release gate
 Do not claim the assessment corrected until the authorized reviewer has verified actual evidence, explicitly approved correct revisions, read back all operations and re-run the pipeline. Complete user-owned screen recording and honest time accounting. Continue reviewing with CRM_WRITES_ENABLED=false until separately authorized.
+
+## Private isolated execution rehearsal
+Replayed the saved private census in temporary SQLite and used a memory-only writer (no HTTP transport, no remote CRM authorization). The first pass applied 28 eligible proposals with 30 in-memory operations: 9 corrections, 4 reparent, 7 duplicate, 3 create, 3 absence and 2 protected transitions (two operations each). All 28 attempts verified, no recovery states. The second pass contained only the one ambiguous pending revision. Temporary database discarded. The assessment CRM was not touched. This verifies orchestration and semantic idempotency, not live API request/response compatibility or the correctness of human approvals. This is QA, not a submission review.
+
+## Controlled learning provider check
+A synthetic run with evaluated aggregate rule metrics produced five valid Gemini findings; four cited learning_metrics. No reviewer notes, identifiers, records or rule settings sent. Active rule remained unchanged and decisions stayed zero. The frontend shows baseline versus candidate precision/recall from the synthetic benchmark and historical agreement counts separately. These are not ground truth or real-world accuracy.

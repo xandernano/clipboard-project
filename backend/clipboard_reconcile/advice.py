@@ -3,7 +3,7 @@ import json,re
 import httpx
 from .reconciliation import uid,now,js,loads,digest
 
-PROMPT_VERSION='evidence-v2'
+PROMPT_VERSION='evidence-v3'
 KINDS={'evidence','conflict','alternative','risk','question','pattern'}
 RECOMMENDATIONS={'approve','reject','investigate','consider_alternative'}
 CLASSIFICATIONS={'correction','reparent','create','duplicate','absence','protected_transition','ambiguous'}
@@ -31,7 +31,9 @@ def safe_data(data):
         return (data['classification'] in CLASSIFICATIONS and data['eligibility'] in {'eligible','review_required','blocked'}
                 and score(data['confidence']) and len(data['signals'])<=8 and
                 all(re.fullmatch(r'candidate-[1-8]',s['id']) and score(s['score']) and count(s['conflict_count']) for s in data['signals']))
-    return (data['coverage'] in {'complete','partial','failed','unknown'} and
+    learning=data.get('learning_metrics')
+    learning_ok=learning is None or (isinstance(learning,dict) and set(learning)=={'labelled_cases','review_outcomes','baseline_precision','candidate_precision','baseline_recall','candidate_recall','historical_cases','baseline_agreement','candidate_agreement'} and all(count(learning[k]) for k in ('labelled_cases','review_outcomes','historical_cases','baseline_agreement','candidate_agreement')) and all(score(learning[k]) for k in ('baseline_precision','candidate_precision','baseline_recall','candidate_recall')))
+    return (learning_ok and data['coverage'] in {'complete','partial','failed','unknown'} and
             all(v is None or count(v) for v in (data['location_count'],data['match_count'])) and
             isinstance(data['classification_counts'],dict) and
             all(k in CLASSIFICATIONS and count(v) for k,v in data['classification_counts'].items()))
@@ -77,6 +79,15 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
         r=conn.execute('SELECT * FROM runs WHERE id=?',(run_id,)).fetchone()
         if not r:raise ValueError('Run not found.')
         m=loads(r['metrics_json']);data={'coverage':r['coverage_state'],'location_count':m.get('locations'),'match_count':m.get('matched'),'classification_counts':m.get('classification_counts',{}),'evidence_ids':['run_metrics']}
+        # Optional controlled-learning assistance: only an evaluated version's aggregate metrics.
+        # No labels, reviewer notes, record IDs, or proposed rule weights are sent.
+        evaluated=conn.execute("SELECT evaluation_json FROM rule_versions WHERE evaluation_json IS NOT NULL ORDER BY version DESC LIMIT 1").fetchone()
+        if evaluated:
+            e=loads(evaluated[0]);b=e.get('baseline',{});a=e.get('candidate',{});h=e.get('historical_review_agreement',{})
+            data['learning_metrics']={'labelled_cases':e.get('labelled_cases'),'review_outcomes':e.get('review_outcomes'),
+                'baseline_precision':b.get('precision'),'candidate_precision':a.get('precision'),'baseline_recall':b.get('recall'),'candidate_recall':a.get('recall'),
+                'historical_cases':h.get('cases'),'baseline_agreement':h.get('baseline'),'candidate_agreement':h.get('candidate')}
+            data['evidence_ids'].append('learning_metrics')
     fingerprint=digest([revision_id,run_id,data]);model=settings.gemini_model or 'not-configured'
     previous=conn.execute('SELECT * FROM ai_analyses WHERE evidence_fingerprint=? AND prompt_version=? AND model=?',(fingerprint,PROMPT_VERSION,model)).fetchone()
     if previous and previous['status']=='ready':return analysis_view(previous)
@@ -84,7 +95,7 @@ def analyze(conn,settings,revision_id=None,run_id=None,transport=None):
     if not safe_data(data):
         status='blocked'
     elif settings.gemini_configured and re.fullmatch(r'gemini-[a-z0-9.-]+',model):
-        instruction='Analyze only the supplied evidence signals. Explain conflict, risk, alternatives and questions. Never make an approval, change, or execute an action. Return at most six concise findings (each message under 300 characters). Return JSON with findings [{kind,message,evidence_ids,uncertain}] and recommendation (approve,reject,investigate,consider_alternative,or null). All findings must reference provided IDs. No invented facts.'
+        instruction='Analyze only the supplied evidence signals. Explain conflict, risk, alternatives and questions. If learning_metrics appears, discuss regression comparison and limitations; reviewer outcomes are not ground truth and synthetic metrics are not real-world accuracy. Never make an approval, change, or execute an action. Return at most six concise findings (each message under 300 characters). Return JSON with findings [{kind,message,evidence_ids,uncertain}] and recommendation (approve,reject,investigate,consider_alternative,or null). All findings must reference provided IDs. No invented facts.'
         try:
             with httpx.Client(timeout=20,follow_redirects=False,transport=transport) as client:
                 response=client.post('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',

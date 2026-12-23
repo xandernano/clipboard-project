@@ -9,7 +9,9 @@ From the repository root, install Python 3.12+ and Node, then:
 ```powershell
 python -m pip install -r requirements.txt
 $env:CRM_API_BASE_URL = "YOUR_PRIVATE_CRM_API_BASE"
-$env:CRM_API_TOKEN = "YOUR_PRIVATE_TOKEN"
+$crmSecret = Read-Host "CRM API token" -AsSecureString
+$env:CRM_API_TOKEN = [System.Net.NetworkCredential]::new("", $crmSecret).Password
+Remove-Variable crmSecret
 $env:OPERATOR_NAME = "YOUR_OPERATOR_NAME"
 $env:OPERATOR_SOURCE_URL = "YOUR_OPERATOR_WEBSITE"
 $env:CRM_WRITES_ENABLED = "false"

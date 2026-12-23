@@ -90,7 +90,7 @@ export interface AuditEvent {
 
 export interface RuleRevision {
   version: string; status: 'active' | 'candidate' | 'retired'; summary: string; createdAt: Instant;
-  benchmark: { labelledCases: number; precision: number; recall: number; reviewRate: number }; config?: Record<string, unknown>; evaluationId?: string; evaluationPassed?: boolean; changes: string[];
+  benchmark: { labelledCases: number; precision: number; recall: number; reviewRate: number }; config?: Record<string, unknown>; evaluationId?: string; evaluationPassed?: boolean; baselineBenchmark?: {precision:number; recall:number}; historicalAgreement?: {cases:number; baseline:number; candidate:number}; changes: string[];
 }
 export interface LabelledOutcome { id: string; proposalId: string; facilityName: string; predicted: string; decided: string; agrees: boolean; at: Instant }
 export interface Learning { rules: RuleRevision[]; outcomes: LabelledOutcome[]; regressions: { label: string; active: number; candidate: number; of: number }[] }

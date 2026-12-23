@@ -1,5 +1,7 @@
 # Application API contract v0.1 — implementation candidate
 
+> Historical contract baseline. Runtime integration is implemented; consult [current acceptance audit](../engineering/LOCKED_SCOPE_QA.md) for verified endpoints, deviations and remaining gates.
+
 The machine-readable [OpenAPI](../../contracts/openapi.json) defines the **local application** API; it is intentionally distinct from the upstream CRM JSON. [Synthetic fixtures](../../contracts/fixtures.json) are validated against schema components. The backend is not implemented yet; runtime endpoint testing and any remaining cross-field contract checks are release gates.
 
 ## Endpoint families

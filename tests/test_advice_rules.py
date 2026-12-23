@@ -78,3 +78,21 @@ class AdviceTests(unittest.TestCase):
             self.assertEqual(analyze(c,s,run_id='r',transport=httpx.MockTransport(no_call))['status'],'blocked')
             self.assertEqual(c.execute('SELECT count(*) FROM decisions').fetchone()[0],0)
             c.close()
+
+    def test_learning_pattern_advice_is_aggregate_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s=Settings(Path(tmp)/'state.sqlite3',gemini_api_key='test-key',gemini_model='gemini-test')
+            initialize_database(s);c=connect_database(s);op=seed(c,'Example','https://example.test');ts=now()
+            c.execute('INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',('r',op,'rules-1','manual','operator',None,'completed','complete',ts,ts,ts,js({'locations':1,'matched':1}),js([])))
+            candidate=draft(c,'rules-1',{'threshold':.78},'private-reviewer-rationale')
+            evaluate(c,candidate['id'])
+            def handle(req):
+                data=json.loads(json.loads(req.content)['contents'][0]['parts'][0]['text'].split('\n',1)[1])
+                self.assertIn('learning_metrics',data)
+                self.assertNotIn('private-reviewer-rationale',str(data))
+                self.assertNotIn(candidate['id'],str(data))
+                self.assertNotIn('config',str(data))
+                return httpx.Response(200,json={'candidates':[{'content':{'parts':[{'text':json.dumps({'findings':[{'kind':'pattern','message':'Synthetic evidence only','evidence_ids':['learning_metrics'],'uncertain':True}],'recommendation':None})}]}}]})
+            self.assertEqual(analyze(c,s,run_id='r',transport=httpx.MockTransport(handle))['status'],'ready')
+            self.assertEqual(c.execute("SELECT id FROM rule_versions WHERE status='active'").fetchone()[0],'rules-1')
+            c.close()

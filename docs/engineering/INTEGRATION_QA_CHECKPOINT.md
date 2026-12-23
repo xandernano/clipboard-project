@@ -1,5 +1,7 @@
 # Integration QA checkpoint
 
+> Historical planning/checkpoint record. For current evidence, consult [Locked-scope acceptance audit](LOCKED_SCOPE_QA.md). Planned-status wording below describes the baseline when this document was authored.
+
 - Live read-only source census: 35 locations, 40 pages, complete.
 - Authenticated read-only CRM census: 121 accounts. Field aliases verified from JSON keys; no CRM mutations.
 - Local replay after normalization corrections: 29 proposals (13 corrections/reparents, 3 creates, 7 duplicates, 3 absences, 2 protected transitions, 1 ambiguous match).

@@ -1,5 +1,7 @@
 # Frontend integration status
 
+> Historical planning/checkpoint record. For current evidence, consult [Locked-scope acceptance audit](LOCKED_SCOPE_QA.md). Planned-status wording below describes the baseline when this document was authored.
+
 The normal React/TypeScript entrypoint uses LiveReconciliationClient and local REST schemas generated from contracts/openapi.json. No fictional production data. A test-only entry exists for UI tests.
 
 | Workflow | Implementation | Verification |

@@ -1,5 +1,7 @@
 # Traceability matrix
 
+> Historical planning/checkpoint record. For current evidence, consult [Locked-scope acceptance audit](LOCKED_SCOPE_QA.md). Planned-status wording below describes the baseline when this document was authored.
+
 Status: planned; no tests have been executed. Expand each row into concrete test IDs and source paths as packages are implemented.
 
 | Requirements | Flows | Modules | Planned acceptance evidence |

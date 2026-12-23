@@ -1,5 +1,7 @@
 # Test master plan — phased
 
+> Historical planning/checkpoint record. For current evidence, consult [Locked-scope acceptance audit](LOCKED_SCOPE_QA.md). Planned-status wording below describes the baseline when this document was authored.
+
 | Gate | Planned verification |
 |---|---|
 | Foundation | Safe local config, SQLite schema/version/restart/rollback, FK/uniqueness |
