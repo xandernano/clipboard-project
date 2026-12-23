@@ -8,7 +8,7 @@ Draft, pending detailed discovery and source contract verification.
 | R02 | Retrieve CRM accounts through authenticated, paginated, validated reads | Core |
 | R03 | Normalize facility names and addresses while retaining raw evidence and transformations | Core |
 | R04 | Resolve identities across all CRM parents using deterministic weighted multi-signal scoring, conflicts, candidate alternatives and historical-account distinctions | Core |
-| R05 | Classify unchanged matches, corrections, missing records, duplicate candidates and absent listings | Core |
+| R05 | Classify unchanged, field correction, direct re-parent, missing, duplicate, absent/uncertain, protected ownership transition and ambiguous records under deterministic policy | Core |
 | R06 | Generate specific evidence-backed proposed operations with separate identity, ownership and change evidence/confidence; policy eligibility is a hard gate | Core |
 | R07 | Show evidence and accept explicit human review decisions | Core |
 | R08 | Revalidate authorization, data freshness and billing-preservation policy before writes | Core |
@@ -20,7 +20,7 @@ Draft, pending detailed discovery and source contract verification.
 | R14 | Expose typed, validated REST contracts for independent frontend | Core |
 | R15 | Offer filtering, run health, searchable audit history and metrics | Enhancement |
 | R16 | Show observed facility and ownership timeline | Enhancement |
-| R17 | Integrate an available Gemini Developer API free-tier model for optional evidence explanations, advisory recommendations and digest, with safe payload filtering and deterministic fallback | Enhancement |
+| R17 | Integrate an available Gemini Developer API free-tier model for optional secondary evidence analysis, conflict/alternative analysis, reviewer suggestions and explanations, digest and controlled-learning evaluation assistance, with safe payload filtering and deterministic fallback | Enhancement |
 | R18 | Evaluate feedback against a versioned benchmark before rule promotion | Enhancement |
 | R19 | Document installation, tests, assumptions and operating recovery | Core |
 | R20 | Keep credentials and private source data out of public Git | Core |
@@ -39,6 +39,12 @@ Tier assignments for newly confirmed functionality are proposed; exact release s
 - R04/R06: score components and alternative candidate ranking are reproducible for identical inputs/config; historical successor/predecessor relations are not automatically duplicates.
 - R06/R07: expose separately labeled identity, ownership and change evidence/confidence, signal details and rule reason; eligibility is deterministic and not a confidence threshold. Reviewer revisions pass policy again.
 - R26: fixed synthetic fixtures exercise rebrands, wrong parents, missing and conflicting evidence, near ties and genuine historical account relationships. Evaluate and record proposed weights before promotion. Numerical scores are not statistical probabilities absent calibration.
+
+## Round 4 acceptance constraints
+- R05/R06: preserve unrelated attributes; only create after the cross-parent search rules out plausible existing matches. Group compatible corrections without conflicting independent writes.
+- R05/R09: distinguish protected predecessor/successor from duplicate; recommend a legitimate survivor using evidence and history. Absence alone cannot prove closure/retirement.
+- R08/R09: deterministically enforce both financial-protection predicates, validate required billing inputs, block unknown data and recheck before any ownership mutation. Preserve historical account except its required successor relationship.
+- R17/R18: AI can flag inconsistencies and offer alternative analysis, investigation questions, recommendations, run insights and learning support. Test that generated content cannot set authoritative classification, eligibility, approval, mutate CRM, alter rules or promote versions. No confidential, sensitive or personal payload to unpaid service.
 
 ## Scope and integration acceptance constraints
 - R27 is a ceiling: subsequent design decisions must refine, not expand, agreed capabilities. New scope requires explicit approval and recorded trade-off.

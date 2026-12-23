@@ -8,11 +8,11 @@ Status: planned; no tests have been executed. Expand each row into concrete test
 | R04–R05 | F07–F09 | M08,M09 | Equivalent normalized values; rebrand and wrong-parent matches across all parents; missing vs contradictory evidence; near-tie alternatives; historical vs duplicate fixtures; deterministic versioned ranking |
 | R06,R10 | F10–F11 | M10–M12 | Stable revision fingerprint; unchanged decision suppression; separate evidence/confidence dimensions and hard execution eligibility |
 | R07,R08 | F12,F14–F16 | M12,M13,M19 | No write without approval; stale proposal blocked |
-| R09,R11 | F17–F18 | M10,M13 | Protected account preservation; simulated partial write and timeout recovery |
+| R09,R11 | F17–F18 | M10,M13 | Protected predecessor/successor preservation; both/one-false predicate cases, unavailable billing block, stale billing revalidation; simulated partial write and timeout recovery |
 | R12,R15 | F06,F21,F22 | M16,M17,M20 | Failed source blocks absence actions; recurring run config; metric correctness |
 | R13,R16 | F19,F20 | M07,M18 | Readback and observed event provenance |
 | R14 | F24 | M19 | OpenAPI contract and synthetic integration tests |
-| R17,R18 | F13,F23 | M14,M15 | AI optional; no authority; calibration evaluated and explicitly promoted |
+| R17,R18 | F13,F23 | M14,M15 | Gemini secondary/conflict analysis and reviewer recommendations visible; no authority over classification, approval, writes or rule promotion; deterministic calibration evaluated and explicitly promoted |
 | R19,R20 | F01,F25 | All | Reproducible local setup, runbook, secret scan and no private data |
 
 | R21 | F26 | M01,M03,M19 | Supported adapter config is validated; no credentials in UI or public records |

@@ -13,10 +13,10 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F07 Candidate search | Canonical facility → plausible facility accounts across all CRM parents | R04 |
 | F08 Identity resolution | Versioned weighted signals + raw evidence + history → ranked candidates, independent confidence dimensions, unknown/conflict flags and unresolved near ties | R04 |
 | F09 Classification | Resolved or unresolved identity + observed source/CRM changes → unchanged/correction/create/duplicate/absence/ambiguous (no confident classification from unresolved identity) | R05 |
-| F10 Policy | Classification, billing and account relationships → permissible proposed operation group | R08,R09 |
+| F10 Policy | Resolved identity, historical relationships, discrepancy evidence and validated billing predicates → permissible grouped operation or blocked/ambiguous outcome | R08,R09 |
 | F11 Proposal persistence | Operation + evidence → stable fingerprint, deduplicate decided records | R06,R10 |
 | F12 Queue | Query/filter proposals → evidence and decision eligibility | R07,R15 |
-| F13 AI advisory | Evidence only → optional explanation and recommendation, never authority | R17 |
+| F13 AI advisory | Permitted evidence → optional secondary analysis, conflict/alternative reasoning, reviewer suggestions, explanations and digest, never authority | R17 |
 | F14 Human decision | Approve or reject current revision → durable decision | R07,R10 |
 | F15 Freshness check | Approved operation → retrieve live record, verify policy and preconditions | R08 |
 | F16 Execute | Authorized validated operation → guarded API mutation and recorded result | R08,R11 |
@@ -26,7 +26,7 @@ Each flow will get inputs, outputs, dependencies, failure transitions, tests and
 | F20 Timeline | Snapshots and verified events → observed facility/ownership history | R16 |
 | F21 Analytics | Run, proposal, decision and execution records → metrics and run comparison | R15 |
 | F22 Run orchestration | Daily/manual/targeted trigger → scope-specific read-only pipeline (no autonomous approval) | R12,R22 |
-| F23 Learning | Labeled outcomes → evaluation report and proposed rule revision → analyst promotion | R18 |
+| F23 Learning | Labeled outcomes → deterministic evaluation report and optional AI-assisted analysis → proposed version → explicit analyst promotion | R18 |
 | F24 API | Frontend action → validate, authorize, dispatch and return truthful status | R14 |
 | F25 Ops | Installation, run, inspect, recover, test and explain | R19 |
 | F26 Operator management | Select supported adapter and validate config → operator profile/version or validation failure | R21,R20 |
