@@ -102,3 +102,12 @@ summary { cursor: pointer; border-radius: 10px; } .tech summary h2 { display: in
   .hbars li { grid-template-columns: 138px minmax(0, 1fr) 22px; gap: 10px; } .accts li { grid-template-columns: auto minmax(0, 1fr); } .accts li > span:not(.i3) { grid-column: 2; text-align: left; } .accts li > div { grid-row: auto; } .sigs li { grid-template-columns: minmax(0, 1fr) 40px; } .sigs .tr { grid-column: 1 / -1; grid-row: 2; } .notice { flex-wrap: wrap; } .notice > div:nth-child(2) { flex: 1 1 200px; } .sheet-in { padding: 22px 18px; } .versus { grid-template-columns: minmax(0, 1fr); } .tech dl > div, .kv > div { grid-template-columns: 110px minmax(0, 1fr); } .skel > div { grid-template-columns: 1fr; } .cols { gap: 4px; }
   .sheet-in > .row:first-child { padding-right: 58px; } .attn a { display: grid; gap: 8px; } .selects .field { flex: 1 1 calc(50% - 5px); } .selects .grow, .selects.one .field { flex-basis: 100%; } .hbars li { grid-template-columns: 154px minmax(0, 1fr) 20px; } .trend text { font-size: 19px; } .outs .push { margin-left: 34px; } .vers li { flex-wrap: wrap; } .vers div { flex: 1 1 180px; } .vers .push { margin-left: 68px; } .phead + .glass, .phead + .two { margin-top: 2px; }
 }
+
+/* Long source labels, identifiers and billing evidence must fit narrow views. */
+.conn { grid-template-columns: auto minmax(0, 1fr); }
+.conn > div, .conn .kv, .kv dd { min-width: 0; }
+.conn .tone { white-space: normal; overflow-wrap: anywhere; }
+.conn .tone svg { flex: none; }
+.card label { max-width: 100%; }
+.card input:not([type="checkbox"]), .card select, .card textarea { max-width: 100%; min-width: 0; }
+.billing-evidence { overflow-x: auto; }

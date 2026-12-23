@@ -82,6 +82,7 @@ jobs:
           python tools/qa/audit.py
 
       - name: Verify actual frontend transport against isolated local API
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
