@@ -8,10 +8,10 @@ Proposed logical Python modules in one deployable app; names are not frozen file
 | M02 CRM client | Auth, pagination, transport and response validation | F04,F15–F19 |
 | M03 Operator adapter | Source-specific discovery/extraction contract | F02,F03,F26,F30 |
 | M04 Scraper | Crawl, coverage and parsing | F02,F03 |
-| M05 Normalization | Canonical names, addresses, offerings | F05 |
+| M05 Normalization | Canonical names/addresses/offerings; preserve raw values and transformation evidence | F05 |
 | M06 Persistence | SQLite schema, transactions, constraints | F11,F14,F19 |
 | M07 Snapshots | Source/CRM provenance and observed history | F03–F06,F20 |
-| M08 Entity resolution | Candidates, signals, ranking | F07,F08 |
+| M08 Entity resolution | Cross-parent facility candidates, versioned deterministic weighted signals, unknown/conflict flags, ranked alternatives and historical account context | F07,F08 |
 | M09 Change detection | Compare canonical source, CRM and history | F09 |
 | M10 Policy | Allowed correction, duplication, ownership actions | F10,F15 |
 | M11 Proposals | Operation groups, alternative candidate revisions, fingerprint | F11,F28 |

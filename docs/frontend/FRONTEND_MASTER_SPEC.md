@@ -41,3 +41,6 @@ For each feature, freeze requirements, roles, user journey, endpoint, typed sche
 
 ## Scope freeze and AI integration boundary
 The existing view inventory and confirmed Round 2 interactions define the product ceiling. Refine only these features; do not add new views or unrelated platform capabilities. The backend will integrate Gemini free-tier for advisory summaries and recommendations within the existing AI insights/proposal detail views. Frontend does not call Gemini, store keys or send source data to Google. Display advisory availability, deterministic fallback, and provenance. Missing AI output never blocks review.
+
+## Round 3 evidence display
+Show a readable reason for the suggested identity and expandable deterministic signal scores, raw source/CRM values, normalized values where useful, missing and contradictory evidence, ranked alternatives and rule version. Distinguish identity, ownership and proposed-change confidence; label heuristic scores as scores rather than probabilities. Show hard execution eligibility separately from confidence. Historical commercial accounts must remain visibly distinct from duplicate records. Unresolved ties require reviewer selection and a new validated revision; no UI silently chooses a candidate. Gemini summaries remain advisory and must not obscure the original evidence. Exact DTOs remain pre-contract.

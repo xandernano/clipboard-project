@@ -42,6 +42,9 @@ Core: full source extraction, CRM read, deterministic classification, human revi
 Differentiators: run health, filtering, history, evidence explanations, analytics and failure recovery.
 Controlled learning and extensibility: specify comprehensively; promote to implementation only after core acceptance.
 
+## Confirmed identity resolution (Round 3)
+Search facility accounts across all CRM parents. Normalize names and addresses, preserving raw values and provenance. Deterministic weighted signals score identity and expose conflicts; missing evidence is unknown, not a mismatch. Strong contradictions require corroboration and unresolved near-ties require reviewer resolution. Keep physical facility identity distinct from current, historical and duplicate commercial accounts. Present independent identity, ownership and proposed-change evidence/confidence with hard execution eligibility. Matching weights and thresholds are configurable, versioned and validated with fixtures; Gemini summarizes permitted evidence but never adjudicates. See [MATCHING_SPEC](MATCHING_SPEC.md).
+
 ## Scope control — locked
 The confirmed scope is the product ceiling, not a backlog invitation. Subsequent discovery must clarify existing feature behavior, contracts and required tests only. Do not add features, integrations, extra deployment infrastructure, or separate services merely because they are technically possible. Prioritize the assessment-aligned core, then the previously confirmed differentiators. Defer nice-to-have elaboration. Any proposed net-new capability requires explicit approval and identification of the feature, time or complexity it displaces. If a choice is immaterial, choose the simplest safe option and record it.
 
